@@ -14,8 +14,24 @@ android {
         versionName "1.1.0"
     }
 
-    // A signed release can be configured locally in Android Studio.
-    // Never commit keystore files or passwords to this repository.
+    signingConfigs {
+        release {
+            // Supplied only through GitHub Actions secrets/environment.
+            def storeFilePath = System.getenv("UVMS_KEYSTORE_FILE")
+            if (storeFilePath != null && !storeFilePath.isEmpty()) {
+                storeFile file(storeFilePath)
+            }
+            storePassword System.getenv("UVMS_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("UVMS_KEY_ALIAS")
+            keyPassword System.getenv("UVMS_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
 }
 
 dependencies {
