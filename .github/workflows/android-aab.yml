@@ -1,11 +1,7 @@
-name: Android release build
+name: Build signed UVMS DUKAAN KHATA AAB
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "android/**"
-      - ".github/workflows/android-aab.yml"
 
 permissions:
   contents: read
@@ -16,6 +12,25 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Validate signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.UVMS_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.UVMS_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UVMS_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UVMS_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing UVMS_KEYSTORE_BASE64" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "Missing UVMS_KEYSTORE_PASSWORD" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing UVMS_KEY_ALIAS" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing UVMS_KEY_PASSWORD" && exit 1)
+
+      - name: Restore upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.UVMS_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/uvms-upload-key.jks"
+          test -s "$RUNNER_TEMP/uvms-upload-key.jks"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -37,14 +52,19 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
-      - name: Build release bundle (unsigned)
+      - name: Build signed release bundle
         working-directory: android
+        env:
+          UVMS_KEYSTORE_FILE: ${{ runner.temp }}/uvms-upload-key.jks
+          UVMS_KEYSTORE_PASSWORD: ${{ secrets.UVMS_KEYSTORE_PASSWORD }}
+          UVMS_KEY_ALIAS: ${{ secrets.UVMS_KEY_ALIAS }}
+          UVMS_KEY_PASSWORD: ${{ secrets.UVMS_KEY_PASSWORD }}
         run: gradle --no-daemon :app:bundleRelease
 
-      - name: Upload unsigned AAB for build verification only
+      - name: Upload signed AAB
         uses: actions/upload-artifact@v4
         with:
-          name: uvms-dukaan-khata-unsigned-aab
+          name: UVMS-DUKAAN-KHATA-signed-AAB
           path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 7
