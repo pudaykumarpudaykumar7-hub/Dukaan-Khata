@@ -646,13 +646,13 @@
     document.getElementById("dkOpenDashboard")?.addEventListener("click",()=>{window.showPage?.("home");window.closeModal?.()});
     document.getElementById("dkOtherOwner")?.addEventListener("click",async()=>{
       const sb=client();
-      try{if(sb)await sb.auth.signOut()}catch(e){console.warn("Could not clear previous owner session",e)}
+      try{if(sb)await sb.auth.signOut({scope:"local"})}catch(e){console.warn("Could not clear previous owner session",e)}
       sessionStorage.setItem("dk_owner_login_pending","1");
       startGoogleLogin();
     });
     document.getElementById("dkOwnerLogout")?.addEventListener("click",async()=>{
       const sb=client();
-      try{if(sb)await sb.auth.signOut()}catch(e){console.warn("Owner sign-out failed",e)}
+      try{if(sb)await sb.auth.signOut({scope:"local"})}catch(e){console.warn("Owner sign-out failed",e)}
       saveAccount(null);
       window.closeModal?.();
       window.openDukaanLogin?.();
