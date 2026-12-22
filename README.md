@@ -54,7 +54,7 @@ The existing Shop Copilot entry is available to **Premium and VIP** plans. Its G
 3. Add `OPENAI_API_KEY` as a **Sensitive/Secret** variable for **Production** (and Preview if needed). Paste the value directly into Vercel; do not send it in chat, put it in `app.js`, or commit it.
 4. The Production environment already contains `SUPABASE_URL` and `SUPABASE_ANON_KEY`, which the route uses to validate the signed-in Supabase session. If setting up a different Vercel project, configure those two variables there as well.
 5. Redeploy the latest `main` commit after setting the key. Environment changes apply to new deployments.
-6. Open the Vercel-hosted app, sign in with the owner account, select Premium or VIP, and test a simple request such as “summarise today's sales”.
+6. Open the official GitHub Pages app at https://pudaykumarpudaykumar7-hub.github.io/Dukaan-Khata/, sign in with the owner account, select Premium or VIP, and test a simple request such as “summarise today's sales”. The browser calls the separate Vercel serverless API only for secure backend processing.
 
 Optional: set `OPENAI_MODEL` to a model enabled for your OpenAI project. The default in the route is `gpt-4.1-mini`.
 
