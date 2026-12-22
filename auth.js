@@ -1049,7 +1049,7 @@ async function openOwnerLogin(){
     const sb=client();
     try{
       if(sb){
-        const {error}=await sb.auth.signOut();
+        const {error}=await sb.auth.signOut({scope:"local"});
         if(error)throw error;
       }
       clearInterval(cloudPollTimer);
