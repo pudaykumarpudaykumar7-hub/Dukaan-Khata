@@ -32,6 +32,13 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/uvms-upload-key.jks"
           test -s "$RUNNER_TEMP/uvms-upload-key.jks"
 
+      - name: Generate branded Android launcher icon from the website logo
+        run: |
+          python3 -m venv /tmp/uvms-svg-env
+          /tmp/uvms-svg-env/bin/pip install --disable-pip-version-check cairosvg
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          /tmp/uvms-svg-env/bin/python -c "import cairosvg; cairosvg.svg2png(url='icon.svg', write_to='android/app/src/main/res/drawable-nodpi/uvms_launcher.png', output_width=512, output_height=512)"
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
