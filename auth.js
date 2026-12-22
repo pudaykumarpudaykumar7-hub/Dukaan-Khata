@@ -6,7 +6,7 @@
   window.DukaanKhataSyncVersion="2026-10-30-cloud-restore";
   window.dkSupabase=null;
   window.DukaanKhataUser=null;
-  let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0;
+  let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0, sessionHandlingUid="", sessionHandlingPromise=null;
   const SHARED_PREFERENCE_KEYS=["dukaan_khata_background_theme","dukaan_khata_pass_profile","dukaan_khata_pass_color","dukaan_khata_outstanding_color","dukaan_khata_logo_text","dukaan_khata_logo_image","dukaan_khata_global_background_v1","dukaan_khata_language"];
 
   function isMobileDevice(){return /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent||"");}
@@ -487,7 +487,7 @@
     }
     cloudPollTimer=setInterval(pollCloud,1000);
   }
-  async function restoreCloudState(user){
+  async function restoreCloudState(user,isCurrent=()=>true){
     // Hard stop: preserve device-local records; never import a cloud snapshot.
     if(window.DukaanKhataMode!=="cloud")return;
     const uid=user?.id;
@@ -500,6 +500,7 @@
     // outlive a reload while the local state is missing/empty on some mobile browsers.
     try{
       const sb=client();
+      if(!isCurrent())return;
       const previousUid=localStorage.getItem("dukaan_khata_cloud_user_id");
       const currentLocal=localState();
       const switchingOwner=!!(previousUid&&previousUid!==uid);
@@ -523,6 +524,7 @@
       const accountBackup=readAccountBackup(uid);
       const legacy=user?.user_metadata?.dukaan_khata;
       let row=await readCloud(sb,uid);
+      if(!isCurrent())return;
       const cloudBase=readCloudBase(uid);
       if(!row){
         // One-time migration from the old metadata-based sync. If this owner has
@@ -532,7 +534,9 @@
         if(local&&legacy)initial=mergeStates(legacy,local);
         else if(accountBackup&&legacy)initial=mergeStates(legacy,accountBackup);
         await writeCloud(sb,uid,initial);
+        if(!isCurrent())return;
         row=await readCloud(sb,uid);
+        if(!isCurrent())return;
       }else if(local){
         // Prefer the durable cloud snapshot when the device has no pending local edits.
         // A stale laptop must not overwrite newer mobile changes merely because it
@@ -542,16 +546,21 @@
         const localHasPendingChanges=localStorage.getItem("dukaan_khata_local_dirty")==="1";
         const merged=cloudBase?mergeStatesWithBase(cloudBase,local,row.state):(localHasPendingChanges?mergeStates(local,row.state):mergeStates(row.state,local));
         if(!same(merged,row.state))await writeCloud(sb,uid,merged,row.updated_at);
+        if(!isCurrent())return;
         row=await readCloud(sb,uid);
+        if(!isCurrent())return;
       }
       if(row?.state){
         const currentLocal=localState();
         // Sanitize any historical cloud snapshot before restoring it into the UI.
         const cleanCloudState=mergeStates(row.state,row.state);
         if(!same(cleanCloudState,row.state))await writeCloud(sb,uid,cleanCloudState,row.updated_at);
+        if(!isCurrent())return;
         row=await readCloud(sb,uid);
+        if(!isCurrent())return;
         const cloudBaseline=row?.state?mergeStates(row.state,row.state):cleanCloudState;
         let restoredState=cloudBaseline;
+        if(!isCurrent())return;
         const changedDuringRestore=localMutationVersion!==restoreMutationVersion ||
           localStorage.getItem("dukaan_khata_local_dirty")==="1";
         if(changedDuringRestore){
@@ -583,10 +592,12 @@
         }
       }
     }catch(e){
-      console.error("Dukaan Khata initial database sync failed:",e);
-      if(window.toast)window.toast("Cloud database is not ready yet. Your existing data remains saved on this device.");
+      if(isCurrent()){
+        console.error("Dukaan Khata initial database sync failed:",e);
+        if(window.toast)window.toast("Cloud database is not ready yet. Your existing data remains saved on this device.");
+      }
     }
-    startCloudPolling();
+    if(isCurrent())startCloudPolling();
   }
 
   let portalPublishTimer=null, portalPublishSnapshot=null, portalPublishing=false;
@@ -660,31 +671,47 @@
   }
 
   async function handleSession(session){
-    const user=session?.user;
-    const loginRole=sessionStorage.getItem("dk_login_role")||"owner";
-    saveAccount(user);
-    if(!user)return;
-    if(loginRole==="customer"){
-      sessionStorage.removeItem("dk_login_role");
-      setTimeout(()=>openCustomerLogin(),250);
-      return;
-    }
-    // Only show the account confirmation after a deliberate owner sign-in,
-    // including the OAuth redirect back to this page.
-    if(sessionStorage.getItem("dk_owner_login_pending")==="1"){
-      sessionStorage.removeItem("dk_owner_login_pending");
-      setTimeout(()=>showOwnerAccountPopup(user),300);
-    }
-    // Restore and reconcile the owner's full ledger before publishing the customer-facing projection.
-    // Merge existing device data with cloud data so older local records are not discarded.
-    await restoreCloudState(user);
-    if (window.dkPublishCustomerPortalSnapshot && window.state) {
-      window.dkPublishCustomerPortalSnapshot(window.state);
-      setTimeout(() => {
-        if (document.visibilityState !== "hidden" && window.dkPublishCustomerPortalSnapshot && window.state) {
-          window.dkPublishCustomerPortalSnapshot(window.state);
-        }
-      }, 5000);
+    const requestedUser=session?.user;
+    if(!requestedUser?.id)return;
+    // Ignore duplicate callbacks for the same owner, but allow a different owner
+    // to supersede an in-flight restore immediately.
+    if(sessionHandlingUid===requestedUser.id && sessionHandlingPromise)return sessionHandlingPromise;
+    sessionHandlingUid=requestedUser.id;
+    const run=async()=>{
+      const sb=client();
+      const {data:{session:verifiedSession},error:sessionError}=await sb.auth.getSession();
+      if(sessionError||verifiedSession?.user?.id!==requestedUser.id)return;
+      const user=verifiedSession.user;
+      const isCurrent=()=>sessionHandlingUid===user.id && window.DukaanKhataUser?.id===user.id;
+      saveAccount(user);
+      if(!isCurrent())return;
+      const loginRole=sessionStorage.getItem("dk_login_role")||"owner";
+      if(loginRole==="customer"){
+        sessionStorage.removeItem("dk_login_role");
+        setTimeout(()=>openCustomerLogin(),250);
+        return;
+      }
+      // Display the verified Supabase identity, not a cached local profile.
+      if(sessionStorage.getItem("dk_owner_login_pending")==="1"){
+        sessionStorage.removeItem("dk_owner_login_pending");
+        setTimeout(()=>showOwnerAccountPopup(user),300);
+      }
+      await restoreCloudState(user,isCurrent);
+      if(!isCurrent())return;
+      if(window.dkPublishCustomerPortalSnapshot && window.state){
+        window.dkPublishCustomerPortalSnapshot(window.state);
+        setTimeout(()=>{
+          if(isCurrent() && document.visibilityState!=="hidden" && window.dkPublishCustomerPortalSnapshot && window.state){
+            window.dkPublishCustomerPortalSnapshot(window.state);
+          }
+        },5000);
+      }
+    };
+    const task=run();
+    sessionHandlingPromise=task;
+    try{return await task}
+    finally{
+      if(sessionHandlingPromise===task)sessionHandlingPromise=null;
     }
   }
 
@@ -729,24 +756,32 @@
   }
   startCustomerPortalWatch();
 
-  let initAttempts=0;
+  let initAttempts=0,authListenerRegistered=false;
   async function init(){
-    // Google sign-in restores cloud backups on mobile only; desktop browsers stay device-local.
-    // Owner Google sign-in enables private per-phone backup; customer login remains independent of owner sign-in.
+    // Register the listener before reading the current session so a sign-in
+    // cannot land in the gap while the initial cloud restore is running.
     const sb=client();
     if(!sb){
       if(initAttempts++<20){setTimeout(init,500);return;}
       console.warn("Supabase client failed to load; app remains available without login.");
       return;
     }
-    const {data:{session}}=await sb.auth.getSession();
+    if(!authListenerRegistered){
+      authListenerRegistered=true;
+      sb.auth.onAuthStateChange((event,session)=>{
+        if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"){
+          setTimeout(()=>handleSession(session),0);
+        }
+        if(event==="SIGNED_OUT"){
+          sessionHandlingUid="";
+          sessionHandlingPromise=null;
+          saveAccount(null);
+        }
+      });
+    }
+    const {data:{session},error}=await sb.auth.getSession();
+    if(error){console.warn("Could not read the current owner session:",error);return;}
     if(session)await handleSession(session);
-    // getSession() handles the initial session; do not handle INITIAL_SESSION
-    // again because that caused duplicate restore/reload cycles.
-    sb.auth.onAuthStateChange((event,session)=>{
-      if(event==="SIGNED_IN")setTimeout(()=>handleSession(session),0);
-      if(event==="SIGNED_OUT")saveAccount(null);
-    });
   }
 
   function openDukaanLogin(){
@@ -1038,10 +1073,34 @@ async function openOwnerLogin(){
   async function startGoogleLogin(){
     const sb=client();
     if(!sb){toast("Google sign-in is unavailable. Please refresh and try again.");return}
+    const {data:{session:previousSession},error:readError}=await sb.auth.getSession();
+    if(readError){toast("Could not check the current Google account: "+readError.message);return}
+    // A local Supabase session can otherwise remain active while Google returns
+    // from the account picker. Sign out locally first; never revoke other devices.
+    if(previousSession?.user){
+      const {error:signOutError}=await sb.auth.signOut({scope:"local"});
+      if(signOutError){
+        const {data:{session:remainingSession}}=await sb.auth.getSession();
+        if(remainingSession?.user?.id===previousSession.user.id){
+          toast("Could not safely switch accounts. Please retry.");
+          return;
+        }
+      }
+    }
+    const {data:{session:remainingSession}}=await sb.auth.getSession();
+    if(remainingSession?.user){
+      toast("The previous Google session is still active. Account switching was stopped to protect your data.");
+      return;
+    }
     sessionStorage.setItem("dk_owner_login_pending","1");
+    sessionStorage.setItem("dk_login_role","owner");
     const redirectTo=window.location.origin+window.location.pathname;
     const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
-    if(error){sessionStorage.removeItem("dk_owner_login_pending");toast("Google sign-in failed: "+error.message)}
+    if(error){
+      sessionStorage.removeItem("dk_owner_login_pending");
+      sessionStorage.removeItem("dk_login_role");
+      toast("Google sign-in failed: "+error.message);
+    }
   }
 
   async function logoutDukaanKhata(){
