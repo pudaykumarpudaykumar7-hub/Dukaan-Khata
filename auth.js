@@ -769,7 +769,7 @@
     if(!authListenerRegistered){
       authListenerRegistered=true;
       sb.auth.onAuthStateChange((event,session)=>{
-        if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"){
+        if(event==="SIGNED_IN"){
           setTimeout(()=>handleSession(session),0);
         }
         if(event==="SIGNED_OUT"){
