@@ -183,7 +183,7 @@
       document.getElementById("dkOpenDashboard")?.addEventListener("click",()=>{window.showPage?.("home");window.closeModal?.()});
       document.getElementById("dkOtherOwner")?.addEventListener("click",()=>startOwnerGoogle2());;
 
-      document.getElementById("dkOwnerLogout")?.addEventListener("click",async()=>{await sb.auth.signOut();window.closeModal?.();window.toast?.("Logged out")});
+      document.getElementById("dkOwnerLogout")?.addEventListener("click",async()=>{await sb.auth.signOut({scope:"local"});window.closeModal?.();window.toast?.("Logged out")});
       return;
     }
     window.modal('<div class="dk-login-shell"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER LOGIN</span><h2>Full Access</h2></div></div><p class="dk-login-sub">Sign in with the owner Google account to access the complete dashboard.</p><button class="dk-login-action dk-google" id="dkOwnerGoogle"><span class="dk-google-logo">G</span><span><b>Continue with Google</b><small>Fast • Secure • No password</small></span><strong>→</strong></button><button class="dk-login-close" onclick="openDukaanLogin()">← Back</button></div>');
@@ -192,8 +192,13 @@
   async function startOwnerGoogle2(){
     const sb=getSB();
     if(!sb){alert("Google login is still loading.");return}
-    const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href}});
-    if(error)alert("Google login could not start: "+error.message);
+    try{
+      const {data:{session}}=await sb.auth.getSession();
+      if(session)await sb.auth.signOut({scope:"local"});
+    }catch(e){console.warn("Could not clear the previous owner session",e)}
+    sessionStorage.setItem("dk_owner_login_pending","1");
+    const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href,queryParams:{prompt:"select_account"}}});
+    if(error){sessionStorage.removeItem("dk_owner_login_pending");alert("Google login could not start: "+error.message)}
   }
 
   function customerPortal2(customerId){
