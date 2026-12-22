@@ -644,10 +644,9 @@
     if(window.closeModal)window.closeModal();
     window.modal('<div class="dk-login-shell dk-login-signed"><div class="dk-login-top"><div class="dk-login-icon">👤</div><span class="dk-login-badge">OWNER ACCOUNT</span></div><h2>'+esc(name)+'</h2><p class="dk-login-sub">'+esc(email)+'</p><button class="dk-login-action dk-login-primary" id="dkOpenDashboard">⌂ Open Full Dashboard <span>→</span></button><button class="dk-login-action" id="dkOtherOwner">⇄ Login with another owner account <span>→</span></button><button class="dk-login-action dk-logout" id="dkOwnerLogout">↪ Logout</button><button class="dk-login-close" onclick="closeModal()">× Close</button></div>');
     document.getElementById("dkOpenDashboard")?.addEventListener("click",()=>{window.showPage?.("home");window.closeModal?.()});
-    document.getElementById("dkOtherOwner")?.addEventListener("click",async()=>{
-      const sb=client();
-      try{if(sb)await sb.auth.signOut({scope:"local"})}catch(e){console.warn("Could not clear previous owner session",e)}
-      sessionStorage.setItem("dk_owner_login_pending","1");
+    document.getElementById("dkOtherOwner")?.addEventListener("click",()=>{
+      // Keep the current Supabase client alive until Google OAuth starts.
+      // Google prompt=select_account lets the user choose the next owner safely.
       startGoogleLogin();
     });
     document.getElementById("dkOwnerLogout")?.addEventListener("click",async()=>{
