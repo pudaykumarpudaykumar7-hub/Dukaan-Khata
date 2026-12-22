@@ -192,13 +192,13 @@
   async function startOwnerGoogle2(){
     const sb=getSB();
     if(!sb){alert("Google login is still loading.");return}
-    try{
-      const {data:{session}}=await sb.auth.getSession();
-      if(session)await sb.auth.signOut({scope:"local"});
-    }catch(e){console.warn("Could not clear the previous owner session",e)}
+    // Do not sign out before starting OAuth: the immediate SIGNED_OUT event
+    // can interrupt the login UI. Google account selection is forced instead.
     sessionStorage.setItem("dk_owner_login_pending","1");
-    const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href,queryParams:{prompt:"select_account"}}});
-    if(error){sessionStorage.removeItem("dk_owner_login_pending");alert("Google login could not start: "+error.message)}
+    sessionStorage.setItem("dk_login_role","owner");
+    const redirectTo=window.location.origin+window.location.pathname;
+    const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
+    if(error){sessionStorage.removeItem("dk_owner_login_pending");sessionStorage.removeItem("dk_login_role");alert("Google login could not start: "+error.message)}
   }
 
   function customerPortal2(customerId){
