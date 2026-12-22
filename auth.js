@@ -171,6 +171,9 @@
     return mergeStates(out,out);
   }
   function stateKey(){return "dukaan_khata_infinity_v2"}
+  function emptyOwnerState(){
+    return {shop:{name:"My Dukaan",owner:"Shop Owner",phone:"",upi:"",address:""},customers:[],tx:[],expenses:[],returns:[],reminders:[],familyAccounts:[],deletedCustomerIds:[],deletedFamilyAccountIds:[],deletedRecordIds:{tx:[],expenses:[],returns:[],reminders:[]},settings:{theme:"light",language:"English"},cloudPreferences:{}};
+  }
   function same(a,b){try{return JSON.stringify(a)===JSON.stringify(b)}catch(e){return false}}
   function localState(){
     try{
@@ -499,11 +502,24 @@
       const sb=client();
       const previousUid=localStorage.getItem("dukaan_khata_cloud_user_id");
       const currentLocal=localState();
-      // Preserve the previous owner's current local snapshot before another
-      // Google account is allowed to restore into the shared localStorage key.
-      if(previousUid&&previousUid!==uid&&currentLocal)saveAccountBackup(previousUid,currentLocal);
-      // Never copy one Google account's local shop records into another account.
-      const local=(!previousUid||previousUid===uid)?currentLocal:null;
+      const switchingOwner=!!(previousUid&&previousUid!==uid);
+      // Preserve the previous owner's device recovery copy, then completely reset
+      // the shared browser state before the next Google account is restored.
+      // The old global dirty flag must never make the previous owner's state merge
+      // into the newly selected owner's cloud record.
+      if(switchingOwner){
+        if(currentLocal)saveAccountBackup(previousUid,currentLocal);
+        clearTimeout(syncTimer);
+        localStorage.removeItem(stateKey());
+        localStorage.removeItem("dukaan_khata_local_dirty");
+        localStorage.removeItem("dukaan_khata_local_cloud_ready");
+        localStorage.removeItem("dukaan_khata_cloud_updated_at");
+        localStorage.removeItem("dukaan_khata_cloud_user_id");
+        for(const key of SHARED_PREFERENCE_KEYS)localStorage.removeItem(key);
+        window.state=emptyOwnerState();
+      }
+      // Only the same owner's local snapshot may be reconciled with their cloud data.
+      const local=switchingOwner?null:currentLocal;
       const accountBackup=readAccountBackup(uid);
       const legacy=user?.user_metadata?.dukaan_khata;
       let row=await readCloud(sb,uid);
@@ -512,7 +528,7 @@
         // One-time migration from the old metadata-based sync. If this owner has
         // a device-local recovery copy, use it instead of creating an empty cloud
         // state after an account switch. Other owners' records are never imported.
-        let initial=local||accountBackup||legacy||{};
+        let initial=local||accountBackup||legacy||emptyOwnerState();
         if(local&&legacy)initial=mergeStates(legacy,local);
         else if(accountBackup&&legacy)initial=mergeStates(legacy,accountBackup);
         await writeCloud(sb,uid,initial);
