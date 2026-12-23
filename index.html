@@ -430,14 +430,14 @@ html body #uvmsLaunchSplash .uvms-launch-frame{z-index:3!important;}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js" defer></script>
 <script>(()=>{const h=new Date().getHours();const e=document.getElementById("greeting");if(e)e.textContent=(h<12?"Good morning":h<17?"Good afternoon":"Good evening")+" 🙏";const d=document.getElementById("todayLabel");if(d)d.textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});})();</script>
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-<script src="app.js?v=stable-screen-transitions-20261224b" defer></script>
+<script src="app.js?v=modal-state-reset-20261224e" defer></script>
 <script src="notifications.js?v=stable-screen-transitions-20261224b" defer></script>
 <script src="auth.js?v=stable-screen-transitions-20261224b" defer></script>
 
 <script src="i18n.js?v=stable-screen-transitions-20261224b" defer></script>
 <script src="more-routing.js?v=stable-screen-transitions-20261224b" defer></script>
 </div>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=single-language-scroll-v140-20261224d",{updateViaCache:"none"});await reg.update();}catch(e){}});}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=modal-state-reset-v141-20261224f",{updateViaCache:"none"});await reg.update();}catch(e){}});}</script>
 <script>
 (()=>{let deferredPrompt=null;const btn=()=>document.getElementById("pwaInstallBtn");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;const b=btn();if(b)b.hidden=false;});
