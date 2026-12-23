@@ -766,9 +766,12 @@
   }
   startCustomerPortalWatch();
 
-  let initAttempts=0,authListenerRegistered=false,authInitialSessionResolve=null,authInitialSessionPromise=null;
+  let initAttempts=0,authListenerRegistered=false,authInitialSessionResolve=null;
+  // Create this promise immediately when auth.js loads, before init() can start
+  // Supabase initialization. Otherwise the one-time INITIAL_SESSION event may
+  // fire before showLoginAfterLaunch creates its waiter, causing a false login prompt.
+  const authInitialSessionPromise=new Promise(resolve=>{authInitialSessionResolve=resolve});
   function waitForInitialAuthSession(){
-    if(!authInitialSessionPromise)authInitialSessionPromise=new Promise(resolve=>{authInitialSessionResolve=resolve});
     return Promise.race([authInitialSessionPromise,new Promise(resolve=>setTimeout(()=>resolve(false),8000))]);
   }
   async function init(){
