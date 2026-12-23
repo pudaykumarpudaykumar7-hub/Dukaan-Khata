@@ -302,8 +302,41 @@ function receivedTotal(id){return state.tx.filter(t=>String(t.customerId)===Stri
 function sales(){return state.tx.filter(t=>t.type==="sale")}
 function payments(){return state.tx.filter(t=>t.type==="payment")}
 function toast(msg){const e=document.getElementById("toast");if(!e)return;e.textContent=msg;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2200)}
-function modal(html){const m=document.getElementById("modal"),b=document.getElementById("modalBody");if(!m||!b)return;b.innerHTML=html;m.classList.remove("hidden");try{window.applyLanguage?.()}catch(e){}if(!m.dataset.backdropClose){m.dataset.backdropClose="1";m.addEventListener("click",e=>{if(e.target===m)closeModal()})}}
-function closeModal(){stopQRPaymentWatcher();document.getElementById("modal")?.classList.remove("dk-subscription-fullscreen","dk-family-fullscreen");document.getElementById("modal")?.classList.add("hidden");document.getElementById("modal")?.classList.remove("uvms-logo-modal");document.body.classList.remove("uvms-logo-open")}
+function dkResetModalPresentation(){
+ const m=document.getElementById("modal"),b=document.getElementById("modalBody");
+ if(!m)return;
+ // Full-screen subscription and family views set inline styles. Always clear those
+ // styles before another feature reuses the shared modal shell.
+ m.removeAttribute("style");
+ m.classList.remove("dk-subscription-fullscreen","dk-family-fullscreen","uvms-logo-modal");
+ m.removeAttribute("aria-label");
+ m.removeAttribute("aria-modal");
+ m.removeAttribute("role");
+ if(b)b.removeAttribute("style");
+}
+function modal(html){
+ const m=document.getElementById("modal"),b=document.getElementById("modalBody");
+ if(!m||!b)return;
+ dkResetModalPresentation();
+ b.innerHTML=html;
+ m.classList.remove("hidden");
+ m.setAttribute("role","dialog");
+ m.setAttribute("aria-modal","true");
+ try{window.applyLanguage?.()}catch(e){console.warn("Modal language refresh failed:",e)}
+ if(!m.dataset.backdropClose){
+  m.dataset.backdropClose="1";
+  m.addEventListener("click",e=>{if(e.target===m)closeModal()});
+ }
+}
+function closeModal(){
+ try{stopQRPaymentWatcher()}catch(e){console.warn("QR watcher cleanup failed:",e)}
+ const m=document.getElementById("modal"),b=document.getElementById("modalBody");
+ if(!m)return;
+ m.classList.add("hidden");
+ dkResetModalPresentation();
+ if(b)b.replaceChildren();
+ document.body.classList.remove("uvms-logo-open");
+}
 function showPage(id){const page=document.getElementById(id);if(!page){console.warn("Dukaan Khata page target not found:",id);toast("This screen is unavailable. Please return to More and try again.");return}document.body.classList.toggle("dk-language-page-open",id==="languagePage");document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));page.classList.add("active");document.querySelectorAll(".bottom-nav button,.top-menu button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));window.scrollTo({top:0,behavior:"auto"});try{render()}catch(e){console.error("Dukaan Khata render error:",e);toast("Page loaded. Please try again.")}}
 
 /* CSV exports for business records. Text cells are formula-neutralized for spreadsheet safety. */
