@@ -127,11 +127,14 @@
     let page=document.getElementById("languagePage");
     if(!page){page=document.createElement("section");page.id="languagePage";page.className="page dk-language-page";document.querySelector("main")?.appendChild(page);}
     page.innerHTML=markup;
-    const m=document.getElementById("modal");if(m)m.classList.add("hidden");
-    page.querySelector("#dkLanguageBack")?.addEventListener("click",()=>{if(typeof window.showPage==="function")window.showPage("tools");else page.classList.remove("active");});
+    if(typeof window.closeModal==="function")window.closeModal();else{const m=document.getElementById("modal");if(m)m.classList.add("hidden");}
+    document.getElementById("dkCustomerContactFullscreen")?.remove();
+    document.body.classList.remove("dk-contact-fullscreen-open");
+    page.querySelector("#dkLanguageBack")?.addEventListener("click",()=>{if(typeof window.showPage==="function")window.showPage("tools");else{page.classList.remove("active");document.body.classList.remove("dk-language-page-open");}});
     page.querySelectorAll(".dk-lang-option").forEach(b=>b.addEventListener("click",function(){window.setLanguage(this.dataset.lang)}));
     if(typeof window.showPage==="function")window.showPage("languagePage");
-    else{document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));page.classList.add("active");}
+    else{document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));page.classList.add("active");document.body.classList.add("dk-language-page-open");}
+    window.applyLanguage?.();
   };
   document.addEventListener("DOMContentLoaded",()=>setTimeout(window.applyLanguage,100));
 })();
