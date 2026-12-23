@@ -774,11 +774,12 @@
       }
       // Restore this exact owner's ledger before exposing the owner controls.
       await restoreCloudState(user,isCurrent);
-      if(!isCurrent()||!ownerReady(user.id))return;
+      if(!isCurrent())return;
       if(sessionStorage.getItem("dk_owner_login_pending")==="1"){
         sessionStorage.removeItem("dk_owner_login_pending");
         showOwnerAccountPopup(user);
       }
+      if(!ownerReady(user.id))return;
       if(window.dkPublishCustomerPortalSnapshot && window.state){
         window.dkPublishCustomerPortalSnapshot(window.state);
         setTimeout(()=>{
@@ -918,8 +919,8 @@ async function openOwnerLogin(){
     if(data?.session?.user){
       try{
         await handleSession(data.session);
-        if(!ownerReady(data.session.user.id))throw new Error("Your saved account data is not ready yet. Please check your connection and try again.");
         showOwnerAccountPopup(window.DukaanKhataUser||data.session.user);
+        if(!ownerReady(data.session.user.id))toast("Cloud data is not ready yet. Open Full Dashboard to retry; no other account’s data was shown.");
       }catch(error){
         console.error("Owner login restore failed:",error);
         toast(error?.message||"Could not restore your owner account. Please try again.");
