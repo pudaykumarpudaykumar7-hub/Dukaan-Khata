@@ -10,8 +10,8 @@
 :root{color-scheme:dark;--bg:#080d18;--panel:#111c2d;--line:#293951;--muted:#a9b8cc;--mint:#72f0c1}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#214b55 0,transparent 42%),linear-gradient(150deg,#080d18,#10152a 65%,#17102b);color:#f7f9ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(850px,calc(100% - 30px));margin:auto}
 nav{height:62px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #ffffff18;font-size:12px;font-weight:900;letter-spacing:2px}nav span{color:#72f0c1}
-.contacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 0 4px}.contacts a{min-width:0;min-height:76px;display:flex;justify-content:flex-start;align-items:center;text-align:left;padding:18px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#ffffff0e,#ffffff05);font-size:14px;font-weight:850;box-shadow:none}.contacts a:nth-child(1){border-color:#a85b9b}.contacts a:nth-child(2){border-color:#3987b8}.contacts a:nth-child(3){border-color:#4b9a76}.contacts a:nth-child(4){border-color:#299b73}.contacts a:active{transform:scale(.99)}
-main{text-align:center;padding:28px 0 55px}.photo-card{margin:0 auto 22px;max-width:100%;border:1px solid #398777;border-radius:17px;padding:16px 18px;background:linear-gradient(145deg,#123b35,#17243a 70%,#29203c);color:#8cf0c4;font-size:14px;font-weight:850;display:inline-flex;align-items:center;gap:9px}.photo-card:focus-visible{outline:3px solid white;outline-offset:4px}
+.contacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 0 4px}.contacts a{min-width:0;min-height:76px;display:flex;justify-content:flex-start;align-items:center;text-align:left;padding:18px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#ffffff0e,#ffffff05);font-size:14px;font-weight:850;box-shadow:none}.contacts a:nth-child(1){border-color:#a85b9b}.contacts a:nth-child(2){border-color:#3987b8}.contacts a:nth-child(3){border-color:#4b9a76}.contacts a:nth-child(4){border-color:#299b73}.contacts a:active{transform:scale(.99)}.contacts a svg{width:22px;height:22px;flex:0 0 22px;margin-right:10px}
+main{text-align:center;padding:28px 0 55px}.portrait{width:154px;height:154px;border-radius:50%;padding:5px;border:2px solid #7ce9c4;background:linear-gradient(140deg,#55d9b1,#9875ed,#e7b95e);box-shadow:0 0 0 8px #ffffff09,0 20px 55px #0008;display:block;margin:0 auto 23px;cursor:pointer}.portrait img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center 25%;display:block;background:#1c2b40}.portrait:focus-visible{outline:3px solid white;outline-offset:5px}
 h1{font-size:clamp(34px,8vw,62px);line-height:1.08;letter-spacing:-1.7px;margin:0;font-weight:1000}.name-first{display:block;color:#ffd16f}.name-last{display:block;background:linear-gradient(90deg,#6fe8c0,#72c8ff,#c49aff);background-clip:text;-webkit-background-clip:text;color:transparent}.role{font-size:14px;font-weight:900;letter-spacing:1.2px;color:#f2d38b;margin:15px 0 0}.intro{max-width:610px;margin:18px auto 0;color:#c1cddd;font-size:14px;line-height:1.75}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;margin:30px 0 0}.card{border:1px solid var(--line);border-radius:17px;padding:18px;background:linear-gradient(145deg,#ffffff0e,#ffffff05)}.card h2{font-size:14px;margin:0 0 8px;color:#8eeac8}.card p{font-size:13px;line-height:1.7;color:#c2ccda;margin:0}
 .project{margin-top:13px;text-align:left;border:1px solid #387666;border-radius:18px;padding:20px;background:linear-gradient(120deg,#123b35,#17243a 70%,#29203c)}.project h2{font-size:18px;margin:0 0 8px;color:#fff}.project p{font-size:13px;line-height:1.7;color:#d0dce5;margin:0}.credit{color:#8cf0c4;font-weight:900}
@@ -22,18 +22,18 @@ dialog{width:min(94vw,900px);max-width:900px;max-height:90vh;border:1px solid #f
 <body><div class="wrap">
 <nav>UVMS <span>✦</span> THE UNIVERSAL BRAND</nav>
 <div class="contacts" aria-label="Contact and social links">
-<a href="https://www.instagram.com/stylish_uday_27?jplx=amdxenNub3Y3N2Z1" target="_blank" rel="noopener">Instagram ↗</a>
-<a href="https://www.linkedin.com/in/uday-kumar-6b4907432?utm_source=share_via&amp;utm_content=profile&amp;utm_medium=member_android" target="_blank" rel="noopener">LinkedIn ↗</a>
-<a href="tel:+918106426618">Call · 8106426618</a>
-<a href="https://wa.me/918106426618" target="_blank" rel="noopener">WhatsApp ↗</a>
+<a href="https://www.instagram.com/stylish_uday_27?jplx=amdxenNub3Y3N2Z1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="1.2" fill="currentColor"/></svg> Instagram ↗</a>
+<a href="https://www.linkedin.com/in/uday-kumar-6b4907432?utm_source=share_via&amp;utm_content=profile&amp;utm_medium=member_android" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5A2.5 2.5 0 1 0 5 8.5a2.5 2.5 0 0 0 0-5ZM3 10h4v11H3zm6 0h3.8v1.5h.1A4.2 4.2 0 0 1 16.7 9c4 0 4.8 2.5 4.8 5.8V21h-4v-5.5c0-1.3 0-3-1.9-3s-2.2 1.4-2.2 2.9V21H9z"/></svg> LinkedIn ↗</a>
+<a href="tel:+918106426618"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 2.8 10 2l2 5-2.2 1.8a16 16 0 0 0 5.4 5.4L17 12l5 2-.8 3.4a3 3 0 0 1-3.3 2.3A18.5 18.5 0 0 1 4.3 6.1a3 3 0 0 1 2.3-3.3Z"/></svg> Call · 8106426618</a>
+<a href="https://wa.me/918106426618" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a9.7 9.7 0 0 0-8.3 14.7L2.5 22l5.5-1.2A10 10 0 1 0 12 2Zm0 2a7.8 7.8 0 0 1 0 15.6 7.7 7.7 0 0 1-3.9-1l-.4-.2-2.6.6.6-2.5-.3-.4A7.8 7.8 0 0 1 12 4Zm-3.2 3c-.3 0-.6.1-.8.4-.3.3-1 1-.9 2.3.1 1.3 1 2.5 1.1 2.7.2.2 1.8 2.8 4.4 3.8 2.2.9 2.6.7 3.1.7.5-.1 1.6-.7 1.8-1.4.2-.7.2-1.2.1-1.3-.1-.1-.3-.2-.7-.4l-1.6-.8c-.2-.1-.4-.1-.6.2l-.7.9c-.2.2-.3.2-.6.1a6.4 6.4 0 0 1-1.9-1.2 7.1 7.1 0 0 1-1.3-1.6c-.1-.2 0-.4.1-.5l.5-.6c.2-.2.2-.4.3-.5.1-.2 0-.4 0-.6l-.7-1.7c-.2-.4-.4-.5-.6-.5Z"/></svg> WhatsApp ↗</a>
 </div>
 <main>
-<button class="photo-card" id="openGallery" type="button" aria-label="Open all photos of Palutla Uday Kumar">View My Photos <span aria-hidden="true">↗</span></button>
+<button class="portrait" id="openGallery" type="button" aria-label="Open all photos of Palutla Uday Kumar"><img id="profilePhoto" src="assets/founder/uday-01.jpg" alt="Palutla Uday Kumar"></button>
 <h1><span class="name-first">PALUTLA</span><span class="name-last">UDAY KUMAR</span></h1>
 <div class="role">FOUNDER &amp; BUILDER · UVMS DUKAAN KHATA</div>
 <p class="intro">I build practical digital products and explore ideas across web, Android, design and creative technology.</p>
 <div class="cards">
-<article class="card"><h2>Education</h2><p>B.Tech · Malla Reddy University<br>First year · Expected graduation 2030</p></article>
+<article class="card"><h2>Education</h2><p><strong>PALUTLA UDAY KUMAR</strong> is a B.Tech student at <strong>Malla Reddy University, Hyderabad</strong>. He has chosen <strong>NIAT (NxtWave Institute of Advanced Technologies)</strong>.<br><strong id="studyYear">First Year</strong> · B.Tech CSE with VR-AR (Virtual Reality and Augmented Reality).<br>Expected graduation: <strong>2030</strong>.</p></article>
 <article class="card"><h2>Focus</h2><p>Web and Android development, UI/UX, databases, backend integration and AI assistants.</p></article>
 </div>
 <article class="project"><h2>UVMS DUKAAN KHATA</h2><p><span class="credit">Created and built by Palutla Uday Kumar.</span> A digital khata and shop-management app for customer accounts, billing, balances and payment records.</p></article>
@@ -43,11 +43,14 @@ dialog{width:min(94vw,900px);max-width:900px;max-height:90vh;border:1px solid #f
 <dialog id="viewerDialog"><div class="dialog-head"><strong>My Photos</strong><button class="close" id="closeViewer" type="button">Close ✕</button></div><img class="viewer-photo" id="viewerPhoto" alt="Palutla Uday Kumar"><div class="viewer-nav"><button id="previous" type="button">← Previous</button><button id="next" type="button">Next →</button></div></dialog>
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
-const paths=Array.from({length:20},(_,i)=>"assets/founder/uday-"+String(i+1).padStart(2,"0")+".jpg");
-const galleryDialog=document.getElementById("galleryDialog"),viewerDialog=document.getElementById("viewerDialog"),gallery=document.getElementById("gallery"),empty=document.getElementById("emptyMessage"),viewer=document.getElementById("viewerPhoto");
-let photos=[],active=0,firstLoaded=false;
+const paths=["assets/founder/uday-01.jpg"];
+const galleryDialog=document.getElementById("galleryDialog"),viewerDialog=document.getElementById("viewerDialog"),gallery=document.getElementById("gallery"),empty=document.getElementById("emptyMessage"),viewer=document.getElementById("viewerPhoto"),profile=document.getElementById("profilePhoto");
+profile.onerror=()=>{profile.style.visibility="hidden"};
+let photos=[],active=0;
+const academicStart=2026,now=new Date(),academicOffset=now.getFullYear()-academicStart-(now.getMonth()<5?1:0),yearNumber=Math.max(1,Math.min(4,academicOffset+1)),yearLabels=["First Year","Second Year","Third Year","Final Year"];
+document.getElementById("studyYear").textContent=yearLabels[yearNumber-1];
 function showPhoto(i){if(!photos.length)return;active=(i+photos.length)%photos.length;viewer.src=photos[active];viewerDialog.showModal()}
-paths.forEach((src,i)=>{const im=new Image();im.onload=()=>{if(!photos.includes(src)){photos.push(src);photos.sort();const tile=document.createElement("button"),thumb=document.createElement("img");thumb.src=src;thumb.alt="";thumb.loading="lazy";tile.type="button";tile.appendChild(thumb);tile.addEventListener("click",()=>showPhoto(photos.indexOf(src)));gallery.appendChild(tile);empty.hidden=true;}};im.onerror=()=>{};im.src=src});
+paths.forEach((src,i)=>{const im=new Image();im.onload=()=>{if(!photos.includes(src)){photos.push(src);photos.sort();const tile=document.createElement("button"),thumb=document.createElement("img");thumb.src=src;thumb.alt="";thumb.loading="lazy";tile.type="button";tile.appendChild(thumb);tile.addEventListener("click",()=>showPhoto(photos.indexOf(src)));gallery.appendChild(tile);empty.hidden=true;profile.src=src;profile.style.visibility="visible";}};im.onerror=()=>{};im.src=src});
 document.getElementById("openGallery").addEventListener("click",()=>galleryDialog.showModal());
 document.getElementById("closeGallery").addEventListener("click",()=>galleryDialog.close());
 document.getElementById("closeViewer").addEventListener("click",()=>viewerDialog.close());
