@@ -1,4 +1,6 @@
 const KEY="dukaan_khata_infinity_v2";
+// Cloud owner state must be explicitly restored for the verified account before any writes are accepted.
+window.DukaanKhataOwnerReady=false;
 // Remove legacy Cashfree/backend configuration without touching shop or transaction records.
 try{localStorage.removeItem("dukaan_payment_api");localStorage.removeItem("dukaan_khata_payments_v1")}catch(e){}
 let state=defaults(),khataFilter="all",customerStatusFilter="all",longPress=null,suppressClickUntil=0;
@@ -40,7 +42,7 @@ function saveState(){
       console.warn("Owner data save blocked: sign in with Google first.");
       return false;
     }
-    if(localStorage.getItem("dukaan_khata_cloud_user_id")!==ownerId ||
+    if(window.DukaanKhataOwnerReady!==true || localStorage.getItem("dukaan_khata_cloud_user_id")!==ownerId ||
        localStorage.getItem("dukaan_khata_local_cloud_ready")!=="1"){
       console.warn("Owner data save blocked until this Google account's cloud data has finished restoring.");
       return false;
