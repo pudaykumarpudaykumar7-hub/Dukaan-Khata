@@ -1155,7 +1155,7 @@ async function openOwnerLogin(){
   window.startGoogleLogin=startGoogleLogin;
 
   let launchLoginShown=false;
-  function showLoginAfterLaunch(){
+  async function showLoginAfterLaunch(){
     if(launchLoginShown)return;
     launchLoginShown=true;
     const params=new URLSearchParams(window.location.search);
@@ -1165,6 +1165,15 @@ async function openOwnerLogin(){
       window.history.replaceState({},document.title,cleanUrl);
       window.setTimeout(()=>{if(window.startGoogleLogin)window.startGoogleLogin()},250);
       return;
+    }
+    // First reuse only a verified Supabase session. This avoids showing the
+    // access chooser over an authenticated dashboard during a slow page load.
+    const sb=client();
+    if(sb){
+      try{
+        const {data:{session},error}=await sb.auth.getSession();
+        if(!error&&session?.user){await handleSession(session);return;}
+      }catch(e){console.warn("Could not verify the launch session:",e)}
     }
     // A Google OAuth redirect returns to this page. Do not cover the
     // in-progress callback with the launch access chooser; handleSession()
