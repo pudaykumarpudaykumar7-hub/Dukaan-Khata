@@ -135,7 +135,24 @@
         if(!bm.has(id)){
           chosen=right!==undefined?right:left;
         }else if(leftChanged&&!rightChanged){
-          chosen=left;
+          if(left===undefined&&right!==undefined){
+            // A missing local record is not a deliberate deletion by itself.
+            // Require the matching tombstone before allowing it to delete a
+            // record that still exists in the cloud; this protects against a
+            // fresh/default app shell being saved over a restored account.
+            const idText=String(id);
+            const customerDeleted=(Array.isArray(l.deletedCustomerIds)?l.deletedCustomerIds:[]).map(String).includes(idText);
+            const familyDeleted=(Array.isArray(l.deletedFamilyAccountIds)?l.deletedFamilyAccountIds:[]).map(String).includes(idText);
+            const recordDeleted=(Array.isArray(l.deletedRecordIds?.[key])?l.deletedRecordIds[key]:[]).map(String).includes(idText);
+            const linkedCustomerDeleted=key==="tx"&&
+              (Array.isArray(l.deletedCustomerIds)?l.deletedCustomerIds:[]).map(String).includes(String(before?.customerId??before?.customer_id??""));
+            const deletionConfirmed=(key==="customers"&&customerDeleted)||
+              (key==="familyAccounts"&&familyDeleted)||
+              (["tx","expenses","returns","reminders"].includes(key)&&(recordDeleted||linkedCustomerDeleted));
+            chosen=deletionConfirmed?undefined:right;
+          }else{
+            chosen=left;
+          }
         }else if(!leftChanged&&rightChanged){
           chosen=right;
         }else if(leftChanged&&rightChanged){
@@ -212,6 +229,11 @@
   }
   window.dkSaveSharedPreference=function(key,value){
     if(!SHARED_PREFERENCE_KEYS.includes(key))return false;
+    const ownerId=window.DukaanKhataUser?.id;
+    if(!ownerId||localStorage.getItem("dukaan_khata_cloud_user_id")!==ownerId||localStorage.getItem("dukaan_khata_local_cloud_ready")!=="1"){
+      console.warn("Shared preference save blocked until this owner's cloud data is restored.");
+      return false;
+    }
     try{
       if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,String(value));
       const current=window.state&&typeof window.state==="object"?window.state:{};
