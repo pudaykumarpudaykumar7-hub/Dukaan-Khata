@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "scripts": {
-    "build": "node --check app.js && node --check auth.js && node --check i18n.js && node --check marketplace.js && node --check notifications.js",
+    "build": "node --check app.js && node --check auth.js && node --check i18n.js && node --check marketplace.js && node --check notifications.js && node --check payments.js && node --check more-routing.js && node --check sw.js",
     "web": "echo \"Static GitHub Pages web app\"",
     "android": "npx cap sync android",
     "ios": "npx cap sync ios",
