@@ -524,7 +524,9 @@
         })
         .subscribe(status=>{if(status==="SUBSCRIBED")pollCloud()});
     }
-    cloudPollTimer=setInterval(pollCloud,1000);
+    // Realtime delivers normal changes; this is only a slow recovery poll for missed events.
+    // A 60-second fallback avoids hammering PostgREST on every open device.
+    cloudPollTimer=setInterval(pollCloud,60000);
   }
   async function restoreCloudState(user,isCurrent=()=>true){
     // Hard stop: preserve device-local records; never import a cloud snapshot.
