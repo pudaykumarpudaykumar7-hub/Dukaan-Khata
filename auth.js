@@ -766,7 +766,11 @@
   }
   startCustomerPortalWatch();
 
-  let initAttempts=0,authListenerRegistered=false;
+  let initAttempts=0,authListenerRegistered=false,authInitialSessionResolve=null,authInitialSessionPromise=null;
+  function waitForInitialAuthSession(){
+    if(!authInitialSessionPromise)authInitialSessionPromise=new Promise(resolve=>{authInitialSessionResolve=resolve});
+    return Promise.race([authInitialSessionPromise,new Promise(resolve=>setTimeout(()=>resolve(false),8000))]);
+  }
   async function init(){
     // Register the listener before reading the current session so a sign-in
     // cannot land in the gap while the initial cloud restore is running.
@@ -782,7 +786,14 @@
         // INITIAL_SESSION is the event emitted after Supabase finishes reading
         // persisted storage and processing an OAuth redirect. Handle it as well
         // as SIGNED_IN so the launch screen cannot race the OAuth callback.
-        if(event==="INITIAL_SESSION"||event==="SIGNED_IN"){
+        if(event==="INITIAL_SESSION"){
+          if(authInitialSessionResolve){authInitialSessionResolve(true);authInitialSessionResolve=null;}
+          if(session?.user){
+            ownerLoginStarting=false;
+            setTimeout(()=>handleSession(session),0);
+          }
+        }
+        if(event==="SIGNED_IN"){
           if(session?.user){
             ownerLoginStarting=false;
             setTimeout(()=>handleSession(session),0);
@@ -1183,6 +1194,7 @@ async function openOwnerLogin(){
         // Do not render the Google button again until the SDK has completed
         // processing the OAuth redirect and restored its persisted session.
         await sb.auth.initialize();
+        await waitForInitialAuthSession();
         const {data:{session},error}=await sb.auth.getSession();
         if(!error&&session?.user){await handleSession(session);return;}
       }catch(e){console.warn("Could not verify the launch session:",e)}
