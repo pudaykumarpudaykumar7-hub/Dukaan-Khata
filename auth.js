@@ -628,7 +628,11 @@
 
   let portalPublishTimer=null, portalPublishSnapshot=null, portalPublishing=false;
   window.dkPublishCustomerPortalSnapshot=function(snapshot){
-    // Publish only the filtered customer-facing projection from this device; the full owner ledger remains local on desktop.
+    // Never publish the app's empty startup defaults or another owner's state.
+    // The owner snapshot is publishable only after this exact Google account's
+    // cloud row has been restored and marked ready.
+    const ownerId=window.DukaanKhataUser?.id;
+    if(!ownerId||localStorage.getItem("dukaan_khata_cloud_user_id")!==ownerId||localStorage.getItem("dukaan_khata_local_cloud_ready")!=="1")return;
     if(!snapshot||typeof snapshot!=="object")return;
     portalPublishSnapshot=snapshot;
     clearTimeout(portalPublishTimer);
@@ -640,7 +644,10 @@
       const sb=client();
       if(!sb)return;
       const {data:{session}}=await sb.auth.getSession();
-      if(!session?.access_token||!session?.user?.id)return;
+      const activeOwnerId=window.DukaanKhataUser?.id;
+      if(!session?.access_token||!session?.user?.id||!activeOwnerId||session.user.id!==activeOwnerId||
+         localStorage.getItem("dukaan_khata_cloud_user_id")!==activeOwnerId||
+         localStorage.getItem("dukaan_khata_local_cloud_ready")!=="1")return;
       const snap=portalPublishSnapshot;portalPublishSnapshot=null;
       const deleted=new Set((Array.isArray(snap.deletedCustomerIds)?snap.deletedCustomerIds:[]).map(String));
       const customers=(Array.isArray(snap.customers)?snap.customers:[]).filter(c=>c?.id&&!deleted.has(String(c.id)));
