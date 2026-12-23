@@ -550,20 +550,22 @@
         if(!isCurrent())return;
         row=await readCloud(sb,uid);
         if(!isCurrent())return;
-      }else if(legacy){
+      }else if(legacy||local){
         // A previous startup may have created an empty cloud row before the
         // account's older auth-metadata backup was migrated. Recover that backup
         // only when the cloud ledger is still empty; mergeStates preserves every
         // cloud deletion tombstone and never replaces a non-empty cloud ledger.
         const cloudState=row?.state&&typeof row.state==="object"?row.state:{};
-        const legacyHasRecords=["customers","tx","expenses","returns","reminders","familyAccounts"].some(key=>Array.isArray(legacy[key])&&legacy[key].length>0);
-        const cloudHasRecords=["customers","tx","expenses","returns","reminders","familyAccounts"].some(key=>Array.isArray(cloudState[key])&&cloudState[key].length>0);
-        if(legacyHasRecords&&!cloudHasRecords){
-          const recovered=mergeStates(cloudState,legacy);
-          await writeCloud(sb,uid,recovered,row?.updated_at);
-          if(!isCurrent())return;
-          row=await readCloud(sb,uid);
-          if(!isCurrent())return;
+        if(legacy){
+          const legacyHasRecords=["customers","tx","expenses","returns","reminders","familyAccounts"].some(key=>Array.isArray(legacy[key])&&legacy[key].length>0);
+          const cloudHasRecords=["customers","tx","expenses","returns","reminders","familyAccounts"].some(key=>Array.isArray(cloudState[key])&&cloudState[key].length>0);
+          if(legacyHasRecords&&!cloudHasRecords){
+            const recovered=mergeStates(cloudState,legacy);
+            await writeCloud(sb,uid,recovered,row?.updated_at);
+            if(!isCurrent())return;
+            row=await readCloud(sb,uid);
+            if(!isCurrent())return;
+          }
         }
         if(local){
           const localHasPendingChanges=localStorage.getItem("dukaan_khata_local_dirty")==="1";
