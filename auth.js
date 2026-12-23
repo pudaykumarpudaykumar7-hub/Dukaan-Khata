@@ -772,6 +772,9 @@
         setTimeout(()=>openCustomerLogin(),250);
         return;
       }
+      if(sessionStorage.getItem("dk_owner_login_pending")==="1"){
+        modal('<div class="dk-login-shell dk-login-progress" role="status" aria-live="polite"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Restoring your dashboard…</h2></div></div><p class="dk-login-sub">Google sign-in succeeded. Loading this owner account’s saved customers, bills and payments.</p><div class="dk-login-progress-track"><span></span></div></div>');
+      }
       // Restore this exact owner's ledger before exposing the owner controls.
       await restoreCloudState(user,isCurrent);
       if(!isCurrent())return;
