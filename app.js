@@ -34,7 +34,18 @@ function saveSharedPreference(key,value){
   }catch(e){console.warn("Could not save shared preference",key,e);return false}
 }
 function saveState(){
-  if(window.DukaanKhataMode==="cloud"&&!window.DukaanKhataUser?.id){console.warn("Owner data save blocked: sign in with Google first.");return false;}
+  if(window.DukaanKhataMode==="cloud"){
+    const ownerId=window.DukaanKhataUser?.id;
+    if(!ownerId){
+      console.warn("Owner data save blocked: sign in with Google first.");
+      return false;
+    }
+    if(localStorage.getItem("dukaan_khata_cloud_user_id")!==ownerId ||
+       localStorage.getItem("dukaan_khata_local_cloud_ready")!=="1"){
+      console.warn("Owner data save blocked until this Google account's cloud data has finished restoring.");
+      return false;
+    }
+  }
   let previous=null;
   try{previous=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
   // Mark edited transaction records with a fresh activity timestamp so Khata can sort
