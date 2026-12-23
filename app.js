@@ -1,7 +1,7 @@
 const KEY="dukaan_khata_infinity_v2";
 // Remove legacy Cashfree/backend configuration without touching shop or transaction records.
 try{localStorage.removeItem("dukaan_payment_api");localStorage.removeItem("dukaan_khata_payments_v1")}catch(e){}
-let state=loadState(),khataFilter="all",customerStatusFilter="all",longPress=null,suppressClickUntil=0;
+let state=defaults(),khataFilter="all",customerStatusFilter="all",longPress=null,suppressClickUntil=0;
 Object.defineProperty(window,"state",{configurable:true,get:()=>state,set:v=>{state=v}});
 
 function defaults(){return{shop:{name:"My Dukaan",owner:"Shop Owner",phone:"",upi:"",address:""},customers:[],tx:[],expenses:[],returns:[],reminders:[],familyAccounts:[],deletedCustomerIds:[],deletedFamilyAccountIds:[],deletedRecordIds:{tx:[],expenses:[],returns:[],reminders:[]},settings:{theme:"light",language:"English"}}}
@@ -34,6 +34,7 @@ function saveSharedPreference(key,value){
   }catch(e){console.warn("Could not save shared preference",key,e);return false}
 }
 function saveState(){
+  if(window.DukaanKhataMode==="cloud"&&!window.DukaanKhataUser?.id){console.warn("Owner data save blocked: sign in with Google first.");return false;}
   let previous=null;
   try{previous=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
   // Mark edited transaction records with a fresh activity timestamp so Khata can sort
