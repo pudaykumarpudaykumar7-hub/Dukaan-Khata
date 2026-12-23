@@ -2,7 +2,7 @@
 (function(){
   const SUPABASE_URL="https://nzsldzyjpxwyyrdwkphp.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY="sb_publishable_k3ZPG1Wuqm3KFzoQAXnByA_YTMLkUG-";
-  window.DukaanKhataMode=(/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent||""))?"cloud":"local"; // Back up/restore owner data only on mobile; desktop remains device-local.
+  window.DukaanKhataMode="cloud"; // Owner data is always account-scoped and cloud-backed on every device.
   window.DukaanKhataSyncVersion="2026-10-30-cloud-restore";
   window.dkSupabase=null;
   window.DukaanKhataUser=null;
@@ -174,6 +174,19 @@
   function emptyOwnerState(){
     return {shop:{name:"My Dukaan",owner:"Shop Owner",phone:"",upi:"",address:""},customers:[],tx:[],expenses:[],returns:[],reminders:[],familyAccounts:[],deletedCustomerIds:[],deletedFamilyAccountIds:[],deletedRecordIds:{tx:[],expenses:[],returns:[],reminders:[]},settings:{theme:"light",language:"English"},cloudPreferences:{}};
   }
+  function clearVisibleOwnerState(){
+    clearTimeout(syncTimer);
+    window.DukaanKhataUser=null;
+    window.state=emptyOwnerState();
+    localStorage.removeItem(stateKey());
+    localStorage.removeItem("dukaan_khata_local_dirty");
+    localStorage.removeItem("dukaan_khata_local_cloud_ready");
+    localStorage.removeItem("dukaan_khata_cloud_updated_at");
+    localStorage.removeItem("dukaan_khata_cloud_user_id");
+    for(const key of SHARED_PREFERENCE_KEYS)localStorage.removeItem(key);
+    try{window.render?.()}catch(e){console.warn("Could not refresh signed-out empty view",e)}
+  }
+
   function same(a,b){try{return JSON.stringify(a)===JSON.stringify(b)}catch(e){return false}}
   function localState(){
     try{
@@ -520,7 +533,7 @@
         window.state=emptyOwnerState();
       }
       // Only the same owner's local snapshot may be reconciled with their cloud data.
-      const local=switchingOwner?null:currentLocal;
+      const local=previousUid===uid?currentLocal:null;
       const accountBackup=readAccountBackup(uid);
       const legacy=user?.user_metadata?.dukaan_khata;
       let row=await readCloud(sb,uid);
@@ -776,12 +789,14 @@
           sessionHandlingUid="";
           sessionHandlingPromise=null;
           saveAccount(null);
+          clearVisibleOwnerState();
         }
       });
     }
     const {data:{session},error}=await sb.auth.getSession();
     if(error){console.warn("Could not read the current owner session:",error);return;}
     if(session)await handleSession(session);
+    else{saveAccount(null);clearVisibleOwnerState();}
   }
 
   function openDukaanLogin(){
