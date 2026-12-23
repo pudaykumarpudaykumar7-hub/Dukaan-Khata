@@ -730,7 +730,7 @@
 
   function showOwnerAccountPopup(user){
     const meta=user?.user_metadata||{};
-    const name=meta.full_name||meta.name||meta.preferred_username||user?.email?.split("@")[0]||"Owner";
+    const name=meta.full_name||meta.name||meta.preferred_username||"Owner";
     const email=user?.email||"Google account";
     if(window.closeModal)window.closeModal();
     window.modal('<div class="dk-login-shell dk-login-signed"><div class="dk-login-top"><div class="dk-login-icon">👤</div><span class="dk-login-badge">OWNER ACCOUNT</span></div><h2>'+esc(name)+'</h2><p class="dk-login-sub">'+esc(email)+'</p><button class="dk-login-action dk-login-primary" id="dkOpenDashboard">⌂ Open Full Dashboard <span>→</span></button><button class="dk-login-action" id="dkOtherOwner">⇄ Login with another owner account <span>→</span></button><button class="dk-login-action dk-logout" id="dkOwnerLogout">↪ Logout</button><button class="dk-login-close" onclick="closeModal()">× Close</button></div>');
@@ -914,8 +914,9 @@
 async function openOwnerLogin(){
     const sb=client();
     if(!sb){toast("Google sign-in is unavailable right now. Please refresh and try again.");return}
+    modal('<div class="dk-login-shell dk-login-progress" role="status" aria-live="polite"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Checking your Google account…</h2></div></div><p class="dk-login-sub">Please wait. Your shop records will be restored before the dashboard opens.</p><div class="dk-login-progress-track"><span></span></div></div>');
     const {data,error}=await sb.auth.getSession();
-    if(error){toast("Could not check Google sign-in: "+error.message);return}
+    if(error){modal('<div class="dk-login-shell"><h2>Could not check your account</h2><p class="dk-login-sub">'+esc(error.message)+'</p><button class="dk-login-action dk-login-primary" onclick="openOwnerLogin()">Try again →</button><button class="dk-login-close" onclick="openDukaanLogin()">← Back</button></div>');return}
     if(data?.session?.user){
       try{
         await handleSession(data.session);
@@ -958,7 +959,7 @@ async function openOwnerLogin(){
     });
     phoneInput?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();viewBtn?.click()}});
     pinInput?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();viewBtn?.click()}});
-    setTimeout(()=>phoneInput?.focus(),120);
+    // Do not force the Android keyboard open; let customers tap the field when ready.
   }
   function closeCustomerFullScreen(){
     if(window.closeModal)closeModal();
