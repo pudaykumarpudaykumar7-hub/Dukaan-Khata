@@ -6,7 +6,7 @@
   window.DukaanKhataSyncVersion="2026-10-30-cloud-restore";
   window.dkSupabase=null;
   window.DukaanKhataUser=null;
-  let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0, sessionHandlingUid="", sessionHandlingPromise=null;
+  let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0, sessionHandlingUid="", sessionHandlingPromise=null, ownerLoginStarting=false, ownerPopupTimer=null;
   const SHARED_PREFERENCE_KEYS=["dukaan_khata_background_theme","dukaan_khata_pass_profile","dukaan_khata_pass_color","dukaan_khata_outstanding_color","dukaan_khata_logo_text","dukaan_khata_logo_image","dukaan_khata_global_background_v1","dukaan_khata_language"];
 
   function isMobileDevice(){return /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent||"");}
@@ -503,13 +503,16 @@
       if(!isCurrent())return;
       const previousUid=localStorage.getItem("dukaan_khata_cloud_user_id");
       const currentLocal=localState();
-      const switchingOwner=!!(previousUid&&previousUid!==uid);
+      const switchingOwner=previousUid!==uid;
       // Preserve the previous owner's device recovery copy, then completely reset
       // the shared browser state before the next Google account is restored.
       // The old global dirty flag must never make the previous owner's state merge
       // into the newly selected owner's cloud record.
       if(switchingOwner){
-        if(currentLocal)saveAccountBackup(previousUid,currentLocal);
+        if(currentLocal){
+          if(previousUid)saveAccountBackup(previousUid,currentLocal);
+          else{try{localStorage.setItem(accountBackupKey("unassigned"),JSON.stringify(currentLocal))}catch(e){console.warn("Could not preserve unassigned local recovery copy",e)}}
+        }
         clearTimeout(syncTimer);
         localStorage.removeItem(stateKey());
         localStorage.removeItem("dukaan_khata_local_dirty");
@@ -694,7 +697,12 @@
       // Display the verified Supabase identity, not a cached local profile.
       if(sessionStorage.getItem("dk_owner_login_pending")==="1"){
         sessionStorage.removeItem("dk_owner_login_pending");
-        setTimeout(()=>showOwnerAccountPopup(user),300);
+        clearTimeout(ownerPopupTimer);
+        ownerPopupTimer=setTimeout(async()=>{
+          if(!isCurrent())return;
+          const {data:{session:latestSession},error:latestError}=await sb.auth.getSession();
+          if(!latestError&&latestSession?.user?.id===user.id&&isCurrent())showOwnerAccountPopup(latestSession.user);
+        },300);
       }
       await restoreCloudState(user,isCurrent);
       if(!isCurrent())return;
@@ -770,6 +778,7 @@
       authListenerRegistered=true;
       sb.auth.onAuthStateChange((event,session)=>{
         if(event==="SIGNED_IN"){
+          ownerLoginStarting=false;
           setTimeout(()=>handleSession(session),0);
         }
         if(event==="SIGNED_OUT"){
@@ -1071,38 +1080,49 @@ async function openOwnerLogin(){
       '</div>');
   }
   async function startGoogleLogin(){
+    if(ownerLoginStarting)return;
+    ownerLoginStarting=true;
     const sb=client();
-    if(!sb){toast("Google sign-in is unavailable. Please refresh and try again.");return}
-    const {data:{session:previousSession},error:readError}=await sb.auth.getSession();
-    if(readError){toast("Could not check the current Google account: "+readError.message);return}
-    // A local Supabase session can otherwise remain active while Google returns
-    // from the account picker. Sign out locally first; never revoke other devices.
-    if(previousSession?.user){
-      const {error:signOutError}=await sb.auth.signOut({scope:"local"});
-      if(signOutError){
-        const {data:{session:remainingSession}}=await sb.auth.getSession();
-        if(remainingSession?.user?.id===previousSession.user.id){
-          toast("Could not safely switch accounts. Please retry.");
-          return;
+    if(!sb){ownerLoginStarting=false;toast("Google sign-in is unavailable. Please refresh and try again.");return}
+    try{
+      const {data:{session:previousSession},error:readError}=await sb.auth.getSession();
+      if(readError){ownerLoginStarting=false;toast("Could not check the current Google account: "+readError.message);return}
+      // End only this browser's Supabase session before requesting a different Google identity.
+      if(previousSession?.user){
+        const {error:signOutError}=await sb.auth.signOut({scope:"local"});
+        if(signOutError){
+          const {data:{session:remainingSession}}=await sb.auth.getSession();
+          if(remainingSession?.user?.id===previousSession.user.id){
+            ownerLoginStarting=false;
+            toast("Could not safely switch accounts. Please retry.");
+            return;
+          }
         }
       }
-    }
-    const {data:{session:remainingSession}}=await sb.auth.getSession();
-    if(remainingSession?.user){
-      toast("The previous Google session is still active. Account switching was stopped to protect your data.");
-      return;
-    }
-    sessionStorage.setItem("dk_owner_login_pending","1");
-    sessionStorage.setItem("dk_login_role","owner");
-    const redirectTo=window.location.origin+window.location.pathname;
-    const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
-    if(error){
+      const {data:{session:remainingSession},error:remainingError}=await sb.auth.getSession();
+      if(remainingError||remainingSession?.user){
+        ownerLoginStarting=false;
+        toast("The previous Google session is still active. Account switching was stopped to protect your data.");
+        return;
+      }
+      sessionStorage.setItem("dk_owner_login_pending","1");
+      sessionStorage.setItem("dk_login_role","owner");
+      const redirectTo=window.location.origin+window.location.pathname;
+      const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
+      if(error){
+        ownerLoginStarting=false;
+        sessionStorage.removeItem("dk_owner_login_pending");
+        sessionStorage.removeItem("dk_login_role");
+        toast("Google sign-in failed: "+error.message);
+      }
+    }catch(e){
+      ownerLoginStarting=false;
       sessionStorage.removeItem("dk_owner_login_pending");
       sessionStorage.removeItem("dk_login_role");
-      toast("Google sign-in failed: "+error.message);
+      console.error("Owner account switch failed:",e);
+      toast("Could not start Google account switching. Please retry.");
     }
   }
-
   async function logoutDukaanKhata(){
     const sb=client();
     try{
