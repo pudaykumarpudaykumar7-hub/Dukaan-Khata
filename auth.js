@@ -6,7 +6,7 @@
   window.DukaanKhataSyncVersion="2026-10-30-cloud-restore";
   window.dkSupabase=null;
   window.DukaanKhataUser=null;
-  let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0, sessionHandlingUid="", sessionHandlingPromise=null, ownerLoginStarting=false, ownerPopupTimer=null;
+  let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0, sessionHandlingUid="", sessionHandlingPromise=null;
   const SHARED_PREFERENCE_KEYS=["dukaan_khata_background_theme","dukaan_khata_pass_profile","dukaan_khata_pass_color","dukaan_khata_outstanding_color","dukaan_khata_logo_text","dukaan_khata_logo_image","dukaan_khata_global_background_v1","dukaan_khata_language"];
 
   function isMobileDevice(){return /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent||"");}
@@ -503,16 +503,13 @@
       if(!isCurrent())return;
       const previousUid=localStorage.getItem("dukaan_khata_cloud_user_id");
       const currentLocal=localState();
-      const switchingOwner=previousUid!==uid;
+      const switchingOwner=!!(previousUid&&previousUid!==uid);
       // Preserve the previous owner's device recovery copy, then completely reset
       // the shared browser state before the next Google account is restored.
       // The old global dirty flag must never make the previous owner's state merge
       // into the newly selected owner's cloud record.
       if(switchingOwner){
-        if(currentLocal){
-          if(previousUid)saveAccountBackup(previousUid,currentLocal);
-          else{try{localStorage.setItem(accountBackupKey("unassigned"),JSON.stringify(currentLocal))}catch(e){console.warn("Could not preserve unassigned local recovery copy",e)}}
-        }
+        if(currentLocal)saveAccountBackup(previousUid,currentLocal);
         clearTimeout(syncTimer);
         localStorage.removeItem(stateKey());
         localStorage.removeItem("dukaan_khata_local_dirty");
@@ -652,7 +649,6 @@
   };
 
   function showOwnerAccountPopup(user){
-    document.getElementById("dkChooseAccessOverlay")?.remove();
     const meta=user?.user_metadata||{};
     const name=meta.full_name||meta.name||meta.preferred_username||user?.email?.split("@")[0]||"Owner";
     const email=user?.email||"Google account";
@@ -690,7 +686,6 @@
       saveAccount(user);
       if(!isCurrent())return;
       const loginRole=sessionStorage.getItem("dk_login_role")||"owner";
-      if(loginRole==="owner")sessionStorage.removeItem("dk_login_role");
       if(loginRole==="customer"){
         sessionStorage.removeItem("dk_login_role");
         setTimeout(()=>openCustomerLogin(),250);
@@ -699,12 +694,7 @@
       // Display the verified Supabase identity, not a cached local profile.
       if(sessionStorage.getItem("dk_owner_login_pending")==="1"){
         sessionStorage.removeItem("dk_owner_login_pending");
-        clearTimeout(ownerPopupTimer);
-        ownerPopupTimer=setTimeout(async()=>{
-          if(!isCurrent())return;
-          const {data:{session:latestSession},error:latestError}=await sb.auth.getSession();
-          if(!latestError&&latestSession?.user?.id===user.id&&isCurrent())showOwnerAccountPopup(latestSession.user);
-        },300);
+        setTimeout(()=>showOwnerAccountPopup(user),300);
       }
       await restoreCloudState(user,isCurrent);
       if(!isCurrent())return;
@@ -766,14 +756,7 @@
   }
   startCustomerPortalWatch();
 
-  let initAttempts=0,authListenerRegistered=false,authInitialSessionResolve=null;
-  // Create this promise immediately when auth.js loads, before init() can start
-  // Supabase initialization. Otherwise the one-time INITIAL_SESSION event may
-  // fire before showLoginAfterLaunch creates its waiter, causing a false login prompt.
-  const authInitialSessionPromise=new Promise(resolve=>{authInitialSessionResolve=resolve});
-  function waitForInitialAuthSession(){
-    return Promise.race([authInitialSessionPromise,new Promise(resolve=>setTimeout(()=>resolve(false),8000))]);
-  }
+  let initAttempts=0,authListenerRegistered=false;
   async function init(){
     // Register the listener before reading the current session so a sign-in
     // cannot land in the gap while the initial cloud restore is running.
@@ -786,21 +769,8 @@
     if(!authListenerRegistered){
       authListenerRegistered=true;
       sb.auth.onAuthStateChange((event,session)=>{
-        // INITIAL_SESSION is the event emitted after Supabase finishes reading
-        // persisted storage and processing an OAuth redirect. Handle it as well
-        // as SIGNED_IN so the launch screen cannot race the OAuth callback.
-        if(event==="INITIAL_SESSION"){
-          if(authInitialSessionResolve){authInitialSessionResolve(true);authInitialSessionResolve=null;}
-          if(session?.user){
-            ownerLoginStarting=false;
-            setTimeout(()=>handleSession(session),0);
-          }
-        }
         if(event==="SIGNED_IN"){
-          if(session?.user){
-            ownerLoginStarting=false;
-            setTimeout(()=>handleSession(session),0);
-          }
+          setTimeout(()=>handleSession(session),0);
         }
         if(event==="SIGNED_OUT"){
           sessionHandlingUid="";
@@ -809,10 +779,6 @@
         }
       });
     }
-    // Wait for Supabase's automatic URL callback processing before reading
-    // storage. On a redirect from Google, getSession() called too early can
-    // return null while the SDK is still exchanging/processing the OAuth grant.
-    try{await sb.auth.initialize()}catch(e){console.warn("Supabase auth initialization did not complete:",e)}
     const {data:{session},error}=await sb.auth.getSession();
     if(error){console.warn("Could not read the current owner session:",error);return;}
     if(session)await handleSession(session);
@@ -823,7 +789,7 @@
     if(window.closeModal)window.closeModal();
     const root=document.createElement("div");
     root.id="dkChooseAccessOverlay";
-    root.style.cssText="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:14px;background:#07111d;backdrop-filter:none;-webkit-backdrop-filter:none;overflow-y:auto;overflow-x:hidden;box-sizing:border-box";
+    root.style.cssText="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,12,19,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box";
     root.innerHTML='<style>'+
       '#dkChooseAccessOverlay *{box-sizing:border-box}'+
       '#dkChooseAccessOverlay .dk-choice-panel{width:min(440px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;background:#f8f5e9;color:#18211c;padding:18px 0 15px;box-shadow:0 28px 90px #0007;border:1px solid #e7e0cf;border-radius:5px}'+
@@ -860,10 +826,14 @@
 async function openOwnerLogin(){
     const sb=client();
     if(!sb){toast("Google sign-in is unavailable right now. Please refresh and try again.");return}
-    // Never silently reuse an existing Google session here. The user must be
-    // able to choose the intended owner account, even when another account
-    // is already signed in on this browser.
-    modal('<div class="dk-login-shell"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Choose your Google account</h2></div></div><p class="dk-login-sub">Continue to Google and select the owner account whose shop data you want to open. Your saved records remain attached to that Google account.</p><button class="dk-login-action dk-login-primary" onclick="startGoogleLogin()">Choose Google account <span>→</span></button><button class="dk-login-close" onclick="closeModal()">Cancel</button></div>');
+    const {data,error}=await sb.auth.getSession();
+    if(error){toast("Could not check Google sign-in: "+error.message);return}
+    if(data?.session?.user){
+      saveAccount(data.session.user);
+      showOwnerAccountPopup(data.session.user);
+      return;
+    }
+    modal('<div class="dk-login-shell"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Sign in with Google</h2></div></div><p class="dk-login-sub">Use your Google account to verify your owner identity. On Android mobile, your shop records are backed up to your Google account. On laptops, records stay on that device and are not synced.</p><button class="dk-login-action dk-login-primary" onclick="startGoogleLogin()">Continue with Google <span>→</span></button><button class="dk-login-close" onclick="closeModal()">Cancel</button></div>');
   }
   function normPhone(v){
     let d=String(v??"").replace(/\D/g,"");
@@ -1101,49 +1071,38 @@ async function openOwnerLogin(){
       '</div>');
   }
   async function startGoogleLogin(){
-    if(ownerLoginStarting)return;
-    ownerLoginStarting=true;
     const sb=client();
-    if(!sb){ownerLoginStarting=false;toast("Google sign-in is unavailable. Please refresh and try again.");return}
-    try{
-      const {data:{session:previousSession},error:readError}=await sb.auth.getSession();
-      if(readError){ownerLoginStarting=false;toast("Could not check the current Google account: "+readError.message);return}
-      // End only this browser's Supabase session before requesting a different Google identity.
-      if(previousSession?.user){
-        const {error:signOutError}=await sb.auth.signOut({scope:"local"});
-        if(signOutError){
-          const {data:{session:remainingSession}}=await sb.auth.getSession();
-          if(remainingSession?.user?.id===previousSession.user.id){
-            ownerLoginStarting=false;
-            toast("Could not safely switch accounts. Please retry.");
-            return;
-          }
+    if(!sb){toast("Google sign-in is unavailable. Please refresh and try again.");return}
+    const {data:{session:previousSession},error:readError}=await sb.auth.getSession();
+    if(readError){toast("Could not check the current Google account: "+readError.message);return}
+    // A local Supabase session can otherwise remain active while Google returns
+    // from the account picker. Sign out locally first; never revoke other devices.
+    if(previousSession?.user){
+      const {error:signOutError}=await sb.auth.signOut({scope:"local"});
+      if(signOutError){
+        const {data:{session:remainingSession}}=await sb.auth.getSession();
+        if(remainingSession?.user?.id===previousSession.user.id){
+          toast("Could not safely switch accounts. Please retry.");
+          return;
         }
       }
-      const {data:{session:remainingSession},error:remainingError}=await sb.auth.getSession();
-      if(remainingError||remainingSession?.user){
-        ownerLoginStarting=false;
-        toast("The previous Google session is still active. Account switching was stopped to protect your data.");
-        return;
-      }
-      sessionStorage.setItem("dk_owner_login_pending","1");
-      sessionStorage.setItem("dk_login_role","owner");
-      const redirectTo=window.location.origin+window.location.pathname;
-      const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
-      if(error){
-        ownerLoginStarting=false;
-        sessionStorage.removeItem("dk_owner_login_pending");
-        sessionStorage.removeItem("dk_login_role");
-        toast("Google sign-in failed: "+error.message);
-      }
-    }catch(e){
-      ownerLoginStarting=false;
+    }
+    const {data:{session:remainingSession}}=await sb.auth.getSession();
+    if(remainingSession?.user){
+      toast("The previous Google session is still active. Account switching was stopped to protect your data.");
+      return;
+    }
+    sessionStorage.setItem("dk_owner_login_pending","1");
+    sessionStorage.setItem("dk_login_role","owner");
+    const redirectTo=window.location.origin+window.location.pathname;
+    const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
+    if(error){
       sessionStorage.removeItem("dk_owner_login_pending");
       sessionStorage.removeItem("dk_login_role");
-      console.error("Owner account switch failed:",e);
-      toast("Could not start Google account switching. Please retry.");
+      toast("Google sign-in failed: "+error.message);
     }
   }
+
   async function logoutDukaanKhata(){
     const sb=client();
     try{
@@ -1178,7 +1137,7 @@ async function openOwnerLogin(){
   window.startGoogleLogin=startGoogleLogin;
 
   let launchLoginShown=false;
-  async function showLoginAfterLaunch(){
+  function showLoginAfterLaunch(){
     if(launchLoginShown)return;
     launchLoginShown=true;
     const params=new URLSearchParams(window.location.search);
@@ -1189,31 +1148,8 @@ async function openOwnerLogin(){
       window.setTimeout(()=>{if(window.startGoogleLogin)window.startGoogleLogin()},250);
       return;
     }
-    // First reuse only a verified Supabase session. This avoids showing the
-    // access chooser over an authenticated dashboard during a slow page load.
-    const sb=client();
-    if(sb){
-      try{
-        // Do not render the Google button again until the SDK has completed
-        // processing the OAuth redirect and restored its persisted session.
-        await sb.auth.initialize();
-        await waitForInitialAuthSession();
-        const {data:{session},error}=await sb.auth.getSession();
-        if(!error&&session?.user){await handleSession(session);return;}
-      }catch(e){console.warn("Could not verify the launch session:",e)}
-    }
-    // A Google OAuth redirect returns to this page. Do not cover the
-    // in-progress callback with the launch access chooser; handleSession()
-    // will display the verified owner identity after Supabase confirms it.
-    const oauthError=params.get("error")||params.get("error_description");
-    if(window.DukaanKhataUser?.id && sessionHandlingUid===window.DukaanKhataUser.id)return;
-    if(oauthError){
-      sessionStorage.removeItem("dk_owner_login_pending");
-      sessionStorage.removeItem("dk_login_role");
-    }else if(sessionStorage.getItem("dk_owner_login_pending")==="1" || sessionStorage.getItem("dk_login_role")==="owner"){
-      return;
-    }
-    // No owner OAuth callback is pending: show the normal access chooser.
+    // Always show the Choose Access popup at app launch. Each button then
+    // enters its own existing login flow.
     try{
       if(window.openDukaanLogin)window.openDukaanLogin();
       else window.setTimeout(()=>{if(window.openDukaanLogin)window.openDukaanLogin()},250);
