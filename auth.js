@@ -916,7 +916,7 @@
   async function popupOwnerGooglePhoto(){let u=window.DukaanKhataUser||{};try{u={...JSON.parse(localStorage.getItem("dukaan_khata_account")||"{}"),...u}}catch(e){}const src=u.picture||u.avatar_url||u.photo_url||"";if(!src){toast("Google profile photo is not available for this account");return}modal('<div class="dk-google-photo-view" onclick="closeModal()"><img src="'+esc(src)+'" alt="Google account profile photo" referrerpolicy="no-referrer"><p>Touch anywhere to go back</p></div>')}
 async function openOwnerLogin(){
     const sb=client();
-    if(!sb){toast("Google sign-in is unavailable right now. Please refresh and try again.");return}
+    if(!sb){modal('<div class="dk-login-shell"><h2>Google sign-in is unavailable</h2><p class="dk-login-sub">The secure account service has not loaded. Check your connection and try again.</p><button class="dk-login-action dk-login-primary" onclick="openOwnerLogin()">Retry →</button><button class="dk-login-close" onclick="openDukaanLogin()">← Back</button></div>');return}
     modal('<div class="dk-login-shell dk-login-progress" role="status" aria-live="polite"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Checking your Google account…</h2></div></div><p class="dk-login-sub">Please wait. Your shop records will be restored before the dashboard opens.</p><div class="dk-login-progress-track"><span></span></div></div>');
     const {data,error}=await sb.auth.getSession();
     if(error){modal('<div class="dk-login-shell"><h2>Could not check your account</h2><p class="dk-login-sub">'+esc(error.message)+'</p><button class="dk-login-action dk-login-primary" onclick="openOwnerLogin()">Try again →</button><button class="dk-login-close" onclick="openDukaanLogin()">← Back</button></div>');return}
@@ -927,7 +927,7 @@ async function openOwnerLogin(){
         if(!ownerReady(data.session.user.id))toast("Cloud data is not ready yet. Open Full Dashboard to retry; no other account’s data was shown.");
       }catch(error){
         console.error("Owner login restore failed:",error);
-        toast(error?.message||"Could not restore your owner account. Please try again.");
+        modal('<div class="dk-login-shell"><h2>Owner sign-in needs another try</h2><p class="dk-login-sub">'+esc(error?.message||"Could not restore your owner account.")+'</p><button class="dk-login-action dk-login-primary" onclick="openOwnerLogin()">Try again →</button><button class="dk-login-close" onclick="openDukaanLogin()">← Back</button></div>');
       }
       return;
     }
