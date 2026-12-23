@@ -640,7 +640,8 @@
         localStorage.setItem("dukaan_khata_cloud_user_id",uid);
         window.DukaanKhataOwnerReady=true;
         if(restoredKey)sessionStorage.setItem(restoredKey,"1");
-        if(!same(currentLocal,restoredState)){
+        // Compare against the live in-memory app state, not localStorage. The app shell starts with defaults(); localStorage may already contain the correct cloud snapshot. Comparing currentLocal to restoredState here could therefore skip hydration and leave the dashboard showing zero records.
+        if(!same(window.state,restoredState)){
           window.state=restoredState;
           try{if(typeof window.render==="function")window.render()}catch(e){console.warn("Could not redraw restored cloud data",e)}
         }
