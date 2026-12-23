@@ -835,14 +835,10 @@
 async function openOwnerLogin(){
     const sb=client();
     if(!sb){toast("Google sign-in is unavailable right now. Please refresh and try again.");return}
-    const {data,error}=await sb.auth.getSession();
-    if(error){toast("Could not check Google sign-in: "+error.message);return}
-    if(data?.session?.user){
-      saveAccount(data.session.user);
-      showOwnerAccountPopup(data.session.user);
-      return;
-    }
-    modal('<div class="dk-login-shell"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Sign in with Google</h2></div></div><p class="dk-login-sub">Use your Google account to verify your owner identity. On Android mobile, your shop records are backed up to your Google account. On laptops, records stay on that device and are not synced.</p><button class="dk-login-action dk-login-primary" onclick="startGoogleLogin()">Continue with Google <span>→</span></button><button class="dk-login-close" onclick="closeModal()">Cancel</button></div>');
+    // Never silently reuse an existing Google session here. The user must be
+    // able to choose the intended owner account, even when another account
+    // is already signed in on this browser.
+    modal('<div class="dk-login-shell"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Choose your Google account</h2></div></div><p class="dk-login-sub">Continue to Google and select the owner account whose shop data you want to open. Your saved records remain attached to that Google account.</p><button class="dk-login-action dk-login-primary" onclick="startGoogleLogin()">Choose Google account <span>→</span></button><button class="dk-login-close" onclick="closeModal()">Cancel</button></div>');
   }
   function normPhone(v){
     let d=String(v??"").replace(/\D/g,"");
