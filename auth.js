@@ -652,6 +652,7 @@
   };
 
   function showOwnerAccountPopup(user){
+    document.getElementById("dkChooseAccessOverlay")?.remove();
     const meta=user?.user_metadata||{};
     const name=meta.full_name||meta.name||meta.preferred_username||user?.email?.split("@")[0]||"Owner";
     const email=user?.email||"Google account";
@@ -798,7 +799,7 @@
     if(window.closeModal)window.closeModal();
     const root=document.createElement("div");
     root.id="dkChooseAccessOverlay";
-    root.style.cssText="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,12,19,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box";
+    root.style.cssText="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:14px;background:#07111d;backdrop-filter:none;-webkit-backdrop-filter:none;overflow-y:auto;overflow-x:hidden;box-sizing:border-box";
     root.innerHTML='<style>'+
       '#dkChooseAccessOverlay *{box-sizing:border-box}'+
       '#dkChooseAccessOverlay .dk-choice-panel{width:min(440px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;background:#f8f5e9;color:#18211c;padding:18px 0 15px;box-shadow:0 28px 90px #0007;border:1px solid #e7e0cf;border-radius:5px}'+
@@ -1164,8 +1165,17 @@ async function openOwnerLogin(){
       window.setTimeout(()=>{if(window.startGoogleLogin)window.startGoogleLogin()},250);
       return;
     }
-    // Always show the Choose Access popup at app launch. Each button then
-    // enters its own existing login flow.
+    // A Google OAuth redirect returns to this page. Do not cover the
+    // in-progress callback with the launch access chooser; handleSession()
+    // will display the verified owner identity after Supabase confirms it.
+    const oauthError=params.get("error")||params.get("error_description");
+    if(oauthError){
+      sessionStorage.removeItem("dk_owner_login_pending");
+      sessionStorage.removeItem("dk_login_role");
+    }else if(sessionStorage.getItem("dk_owner_login_pending")==="1" || sessionStorage.getItem("dk_login_role")==="owner"){
+      return;
+    }
+    // No owner OAuth callback is pending: show the normal access chooser.
     try{
       if(window.openDukaanLogin)window.openDukaanLogin();
       else window.setTimeout(()=>{if(window.openDukaanLogin)window.openDukaanLogin()},250);
