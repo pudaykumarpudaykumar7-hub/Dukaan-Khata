@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://pudaykumarpudaykumar7-hub.github.io/Dukaan-Khata/">
 <meta name="google-site-verification" content="9TJR6x5ShPc2EcFDK1DGejwwnXdzMP5_U1Ne_iRlhpg" />
 <link rel="manifest" href="manifest.json?v=cloud-sync-release-20261029a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=uvms-brand-v2"><link rel="shortcut icon" href="favicon.svg?v=uvms-brand-v2"><link rel="apple-touch-icon" href="favicon.svg?v=uvms-brand-v2">
-<link rel="stylesheet" href="style.css?v=customer-portal-readable-text-20261120">
+<link rel="stylesheet" href="style.css?v=stable-screen-transitions-20261224a">
 <title>UVMS Dukaan Khata - Digital Khata &amp; Shop Management App</title>
 <script type="application/ld+json">
 {
@@ -430,14 +430,14 @@ html body #uvmsLaunchSplash .uvms-launch-frame{z-index:3!important;}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js" defer></script>
 <script>(()=>{const h=new Date().getHours();const e=document.getElementById("greeting");if(e)e.textContent=(h<12?"Good morning":h<17?"Good afternoon":"Good evening")+" 🙏";const d=document.getElementById("todayLabel");if(d)d.textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});})();</script>
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-<script src="app.js?v=owner-restore-recovery-20261223a" defer></script>
-<script src="notifications.js?v=customer-push-toggle-20261114b" defer></script>
-<script src="auth.js?v=owner-restore-recovery-20261223a" defer></script>
+<script src="app.js?v=stable-screen-transitions-20261224a" defer></script>
+<script src="notifications.js?v=stable-screen-transitions-20261224a" defer></script>
+<script src="auth.js?v=stable-screen-transitions-20261224a" defer></script>
 
-<script src="i18n.js?v=shared-sync-20261030a" defer></script>
-<script src="more-routing.js?v=family-pass-visual-refresh-20261119" defer></script>
+<script src="i18n.js?v=stable-screen-transitions-20261224a" defer></script>
+<script src="more-routing.js?v=stable-screen-transitions-20261224a" defer></script>
 </div>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=offline-cache-v136-20261223",{updateViaCache:"none"});await reg.update();}catch(e){}});}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=stable-screen-transitions-v137-20261224a",{updateViaCache:"none"});await reg.update();}catch(e){}});}</script>
 <script>
 (()=>{let deferredPrompt=null;const btn=()=>document.getElementById("pwaInstallBtn");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;const b=btn();if(b)b.hidden=false;});
@@ -746,23 +746,6 @@ window.openAppInstall=async function(){
 </style>
 
 
-<script id="dk-launch-access-popup-retry">
-(function(){
-  function ensureAccessPopup(){
-    if(document.getElementById("dkChooseAccessOverlay") || document.getElementById("dkCustomerFullScreen")) return;
-    if(typeof window.openDukaanLogin === "function") {
-      try { window.openDukaanLogin(); }
-      catch(error) { console.error("Dukaan Khata access popup retry failed:", error); }
-    } else {
-      console.error("Dukaan Khata login script did not expose openDukaanLogin.");
-    }
-  }
-  if(document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function(){ setTimeout(ensureAccessPopup, 4200); }, {once:true});
-  } else {
-    setTimeout(ensureAccessPopup, 4200);
-  }
-})();
-</script>
+
 </body>
 </html>
