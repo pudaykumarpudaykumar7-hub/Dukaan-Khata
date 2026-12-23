@@ -690,6 +690,7 @@
       saveAccount(user);
       if(!isCurrent())return;
       const loginRole=sessionStorage.getItem("dk_login_role")||"owner";
+      if(loginRole==="owner")sessionStorage.removeItem("dk_login_role");
       if(loginRole==="customer"){
         sessionStorage.removeItem("dk_login_role");
         setTimeout(()=>openCustomerLogin(),250);
@@ -1169,6 +1170,7 @@ async function openOwnerLogin(){
     // in-progress callback with the launch access chooser; handleSession()
     // will display the verified owner identity after Supabase confirms it.
     const oauthError=params.get("error")||params.get("error_description");
+    if(window.DukaanKhataUser?.id && sessionHandlingUid===window.DukaanKhataUser.id)return;
     if(oauthError){
       sessionStorage.removeItem("dk_owner_login_pending");
       sessionStorage.removeItem("dk_login_role");
