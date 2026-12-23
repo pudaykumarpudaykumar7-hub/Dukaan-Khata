@@ -428,7 +428,7 @@ html body #uvmsLaunchSplash .uvms-launch-frame{z-index:3!important;}
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script src="app.js?v=razorpay-standard-checkout-20261121" defer></script>
 <script src="notifications.js?v=customer-push-toggle-20261114b" defer></script>
-<script src="auth.js?v=owner-account-switch-fix-20261223c" defer></script>
+<script src="auth.js?v=launch-access-popup-retry-20261223a" defer></script>
 
 <script src="i18n.js?v=shared-sync-20261030a" defer></script>
 <script src="more-routing.js?v=family-pass-visual-refresh-20261119" defer></script>
@@ -741,5 +741,24 @@ window.openAppInstall=async function(){
 }
 </style>
 
+
+<script id="dk-launch-access-popup-retry">
+(function(){
+  function ensureAccessPopup(){
+    if(document.getElementById("dkChooseAccessOverlay") || document.getElementById("dkCustomerFullScreen")) return;
+    if(typeof window.openDukaanLogin === "function") {
+      try { window.openDukaanLogin(); }
+      catch(error) { console.error("Dukaan Khata access popup retry failed:", error); }
+    } else {
+      console.error("Dukaan Khata login script did not expose openDukaanLogin.");
+    }
+  }
+  if(document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function(){ setTimeout(ensureAccessPopup, 4200); }, {once:true});
+  } else {
+    setTimeout(ensureAccessPopup, 4200);
+  }
+})();
+</script>
 </body>
 </html>
