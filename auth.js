@@ -550,18 +550,29 @@
         if(!isCurrent())return;
         row=await readCloud(sb,uid);
         if(!isCurrent())return;
-      }else if(local){
-        // Prefer the durable cloud snapshot when the device has no pending local edits.
-        // A stale laptop must not overwrite newer mobile changes merely because it
-        // still has an older copy in localStorage. If a local save is pending/retrying,
-        // keep local edits as the primary side; mergeStates retains unique records and
-        // deletion tombstones from both snapshots.
-        const localHasPendingChanges=localStorage.getItem("dukaan_khata_local_dirty")==="1";
-        const merged=cloudBase?mergeStatesWithBase(cloudBase,local,row.state):(localHasPendingChanges?mergeStates(local,row.state):mergeStates(row.state,local));
-        if(!same(merged,row.state))await writeCloud(sb,uid,merged,row.updated_at);
-        if(!isCurrent())return;
-        row=await readCloud(sb,uid);
-        if(!isCurrent())return;
+      }else if(legacy){
+        // A previous startup may have created an empty cloud row before the
+        // account's older auth-metadata backup was migrated. Recover that backup
+        // only when the cloud ledger is still empty; mergeStates preserves every
+        // cloud deletion tombstone and never replaces a non-empty cloud ledger.
+        const cloudState=row?.state&&typeof row.state==="object"?row.state:{};
+        const legacyHasRecords=["customers","tx","expenses","returns","reminders","familyAccounts"].some(key=>Array.isArray(legacy[key])&&legacy[key].length>0);
+        const cloudHasRecords=["customers","tx","expenses","returns","reminders","familyAccounts"].some(key=>Array.isArray(cloudState[key])&&cloudState[key].length>0);
+        if(legacyHasRecords&&!cloudHasRecords){
+          const recovered=mergeStates(cloudState,legacy);
+          await writeCloud(sb,uid,recovered,row?.updated_at);
+          if(!isCurrent())return;
+          row=await readCloud(sb,uid);
+          if(!isCurrent())return;
+        }
+        if(local){
+          const localHasPendingChanges=localStorage.getItem("dukaan_khata_local_dirty")==="1";
+          const merged=cloudBase?mergeStatesWithBase(cloudBase,local,row.state):(localHasPendingChanges?mergeStates(local,row.state):mergeStates(row.state,local));
+          if(!same(merged,row.state))await writeCloud(sb,uid,merged,row.updated_at);
+          if(!isCurrent())return;
+          row=await readCloud(sb,uid);
+          if(!isCurrent())return;
+        }
       }
       if(row?.state){
         const currentLocal=localState();
