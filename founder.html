@@ -39,11 +39,11 @@ dialog{width:min(94vw,900px);max-width:900px;max-height:90vh;border:1px solid #f
 <article class="project"><h2>UVMS DUKAAN KHATA</h2><p><span class="credit">Created and built by Palutla Uday Kumar.</span> A digital khata and shop-management app for customer accounts, billing, balances and payment records.</p></article>
 </main>
 <footer>© <span id="year"></span> PALUTLA UDAY KUMAR · UVMS</footer></div>
-<dialog id="galleryDialog"><div class="dialog-head"><strong>My Photos</strong><button class="close" id="closeGallery" type="button">Close ✕</button></div><p class="empty" id="emptyMessage">Your photos will appear here after the photo files are added.</p><div class="gallery" id="gallery"></div></dialog>
+<dialog id="galleryDialog"><div class="dialog-head"><strong>My Photos</strong><button class="close" id="closeGallery" type="button">Close ✕</button></div><p class="empty" id="emptyMessage">Tap any photo to view it full size. Swipe is not required; use Previous and Next to browse.</p><div class="gallery" id="gallery"></div></dialog>
 <dialog id="viewerDialog"><div class="dialog-head"><strong>My Photos</strong><button class="close" id="closeViewer" type="button">Close ✕</button></div><img class="viewer-photo" id="viewerPhoto" alt="Palutla Uday Kumar"><div class="viewer-nav"><button id="previous" type="button">← Previous</button><button id="next" type="button">Next →</button></div></dialog>
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
-const paths=["assets/founder/uday-01.jpg"];
+const paths=["assets/founder/uday-01.jpg","assets/founder/uday-02.webp"];
 const galleryDialog=document.getElementById("galleryDialog"),viewerDialog=document.getElementById("viewerDialog"),gallery=document.getElementById("gallery"),empty=document.getElementById("emptyMessage"),viewer=document.getElementById("viewerPhoto"),profile=document.getElementById("profilePhoto");
 profile.onerror=()=>{profile.style.visibility="hidden"};
 let photos=[],active=0;
