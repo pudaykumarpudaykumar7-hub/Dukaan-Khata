@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#176b4d">
-<meta name="description" content="UVMS Dukaan Khata is a free digital khata and shop management app for Indian shopkeepers. Track customers, udhaar, balances, sales, bills, payments and reminders. Open online or install the app on your phone.">
+<meta name="description" content="UVMS Dukaan Khata is a free digital khata and shop management app for Indian shopkeepers. Track customers, udhaar, balances, sales, bills, payments and reminders. Created by Palutla Uday Kumar, Founder and Builder.">
 <meta name="keywords" content="UVMS Dukaan Khata, UVMS DUKAAN KHATA, Dukaan Khata app download, Dukaan Khata online, digital khata app, dukaan khata, dukaan kotha, udhaar khata, shop management app, customer ledger, billing app India, shopkeeper app">
 <meta name="robots" content="index, follow">
-<meta name="author" content="UVMS Dukaan Khata">
+<meta name="author" content="Palutla Uday Kumar">
+<link rel="author" href="founder.html">
 <link rel="canonical" href="https://pudaykumarpudaykumar7-hub.github.io/Dukaan-Khata/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="UVMS Dukaan Khata">
 <meta property="og:title" content="UVMS Dukaan Khata - Digital Khata & Shop Management App">
-<meta property="og:description" content="Manage customer ledgers, udhaar, balances, sales, bills, payments and reminders. Use UVMS Dukaan Khata online or install it on your phone.">
+<meta property="og:description" content="Manage customer ledgers, udhaar, balances, sales, bills, payments and reminders. Created by Palutla Uday Kumar, Founder and Builder of UVMS DUKAAN KHATA.">
 <meta property="og:url" content="https://pudaykumarpudaykumar7-hub.github.io/Dukaan-Khata/">
 <meta name="google-site-verification" content="9TJR6x5ShPc2EcFDK1DGejwwnXdzMP5_U1Ne_iRlhpg" />
 <link rel="manifest" href="manifest.json?v=cloud-sync-release-20261029a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=uvms-brand-v2"><link rel="shortcut icon" href="favicon.svg?v=uvms-brand-v2"><link rel="apple-touch-icon" href="favicon.svg?v=uvms-brand-v2">
@@ -27,6 +28,8 @@
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Android, Web",
   "description": "A digital khata and shop management app for Indian shopkeepers to manage customer balances, credit, sales, bills, payments and reminders.",
+  "creator": { "@type": "Person", "name": "Palutla Uday Kumar", "jobTitle": "Founder and Builder" },
+  "author": { "@type": "Person", "name": "Palutla Uday Kumar" },
   "url": "https://pudaykumarpudaykumar7-hub.github.io/Dukaan-Khata/",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
 }
@@ -413,6 +416,7 @@ html body #uvmsLaunchSplash .uvms-launch-frame{z-index:3!important;}
 <button class="luxury-tool" data-more-feature="login-access" onclick="openDukaanLogin()">🔐<b>Login Access</b><small>Google login • Mobile cloud backup • Laptop local only</small></button>
 <button class="luxury-tool" data-more-feature="digital-app-pass" style="background:linear-gradient(120deg,#dce9ff 0%,#c9d5ff 32%,#e7caff 66%,#ffd8ec 100%)!important;border:1.5px solid #aeb9f2!important;color:#29245f!important;box-shadow:0 12px 28px #5546a52b!important" onclick="openDigitalPass()">🎫<b>Digital App Pass</b><small>Premium shop identity • QR • Owner details</small></button>
 <button class="luxury-tool" data-more-feature="family-card" style="background:linear-gradient(120deg,#ffe0d2 0%,#ffd0ce 32%,#f5c8e7 66%,#e5d5ff 100%)!important;border:1.5px solid #e8b2cf!important;color:#64284d!important;box-shadow:0 12px 28px #a4437430!important" onclick="openFamilyControl()">👨‍👩‍👧‍👦<b>Dukaan Family Card</b><small>Family accounts • Monthly limits • Member permissions</small></button>
+<button class="luxury-tool" onclick="window.location.href='founder.html'" style="background:linear-gradient(120deg,#e4f4ed,#e1eaff 55%,#f5e5ff)!important;border:1.5px solid #bfd8ce!important;color:#183c34!important"><span aria-hidden="true">✦</span><b>Founder &amp; Builder</b><small>Palutla Uday Kumar • About UVMS DUKAAN KHATA</small></button>
 
 
 
@@ -426,14 +430,14 @@ html body #uvmsLaunchSplash .uvms-launch-frame{z-index:3!important;}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js" defer></script>
 <script>(()=>{const h=new Date().getHours();const e=document.getElementById("greeting");if(e)e.textContent=(h<12?"Good morning":h<17?"Good afternoon":"Good evening")+" 🙏";const d=document.getElementById("todayLabel");if(d)d.textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});})();</script>
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-<script src="app.js?v=google-account-only-cloud-20261223a" defer></script>
+<script src="app.js?v=owner-restore-recovery-20261223a" defer></script>
 <script src="notifications.js?v=customer-push-toggle-20261114b" defer></script>
-<script src="auth.js?v=owner-dashboard-await-restore-20261223f" defer></script>
+<script src="auth.js?v=owner-restore-recovery-20261223a" defer></script>
 
 <script src="i18n.js?v=shared-sync-20261030a" defer></script>
 <script src="more-routing.js?v=family-pass-visual-refresh-20261119" defer></script>
 </div>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=remove-weekly-reminder-box-20261120",{updateViaCache:"none"});await reg.update();}catch(e){}});}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=owner-restore-founder-v135-20261223",{updateViaCache:"none"});await reg.update();}catch(e){}});}</script>
 <script>
 (()=>{let deferredPrompt=null;const btn=()=>document.getElementById("pwaInstallBtn");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;const b=btn();if(b)b.hidden=false;});
