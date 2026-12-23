@@ -3572,7 +3572,7 @@ input,select,textarea,.search{border-radius:13px!important}
 
 
 /* Language opens as a real app page, outside the modal overlay. */
-body:has(#languagePage.active){padding-bottom:0!important;overflow:hidden!important;background:#031f2b!important}
+body.dk-language-page-open{padding-bottom:0!important;overflow:hidden!important;background:#031f2b!important}
 body.dk-language-page-open .topbar,
 body.dk-language-page-open .bottom-nav{display:none!important}
 body.dk-language-page-open main{width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important}
