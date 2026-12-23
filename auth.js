@@ -769,7 +769,16 @@
   }
   startCustomerPortalWatch();
 
-  let initAttempts=0,authListenerRegistered=false;
+  let initAttempts=0,authListenerRegistered=false,authInitializationPromise=null;
+  function initializeAuth(sb){
+    if(!authInitializationPromise){
+      authInitializationPromise=Promise.resolve().then(()=>sb.auth.initialize()).catch(error=>{
+        authInitializationPromise=null;
+        throw error;
+      });
+    }
+    return authInitializationPromise;
+  }
   async function init(){
     // Register the listener before reading the current session so a sign-in
     // cannot land in the gap while the initial cloud restore is running.
@@ -782,8 +791,10 @@
     if(!authListenerRegistered){
       authListenerRegistered=true;
       sb.auth.onAuthStateChange((event,session)=>{
-        if(event==="SIGNED_IN"){
-          setTimeout(()=>handleSession(session),0);
+        // INITIAL_SESSION is emitted after Supabase restores persisted auth and
+        // processes an OAuth redirect. Handle it alongside deliberate sign-ins.
+        if(event==="INITIAL_SESSION"||event==="SIGNED_IN"){
+          if(session?.user)setTimeout(()=>handleSession(session),0);
         }
         if(event==="SIGNED_OUT"){
           sessionHandlingUid="";
@@ -793,6 +804,9 @@
         }
       });
     }
+    // Complete persisted-session restoration and OAuth callback processing
+    // before deciding whether the user should see the login chooser.
+    try{await initializeAuth(sb)}catch(e){console.warn("Supabase auth initialization did not complete:",e)}
     const {data:{session},error}=await sb.auth.getSession();
     if(error){console.warn("Could not read the current owner session:",error);return;}
     if(session)await handleSession(session);
@@ -1152,7 +1166,7 @@ async function openOwnerLogin(){
   window.startGoogleLogin=startGoogleLogin;
 
   let launchLoginShown=false;
-  function showLoginAfterLaunch(){
+  async function showLoginAfterLaunch(){
     if(launchLoginShown)return;
     launchLoginShown=true;
     const params=new URLSearchParams(window.location.search);
@@ -1163,8 +1177,16 @@ async function openOwnerLogin(){
       window.setTimeout(()=>{if(window.startGoogleLogin)window.startGoogleLogin()},250);
       return;
     }
-    // Always show the Choose Access popup at app launch. Each button then
-    // enters its own existing login flow.
+    // Reuse only a verified Supabase session. Do not cover a restored owner
+    // dashboard with the access chooser during a slow startup.
+    const sb=client();
+    if(sb){
+      try{
+        await initializeAuth(sb);
+        const {data:{session},error}=await sb.auth.getSession();
+        if(!error&&session?.user){await handleSession(session);return;}
+      }catch(e){console.warn("Could not verify the launch session:",e)}
+    }
     try{
       if(window.openDukaanLogin)window.openDukaanLogin();
       else window.setTimeout(()=>{if(window.openDukaanLogin)window.openDukaanLogin()},250);
