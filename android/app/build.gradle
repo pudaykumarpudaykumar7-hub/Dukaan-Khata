@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId "com.uvms.dukaankhata.app"
-        minSdk 23
+        minSdk 24
         targetSdk 36
         versionCode 6
         versionName "1.2.3"
