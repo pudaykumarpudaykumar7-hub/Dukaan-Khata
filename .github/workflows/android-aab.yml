@@ -2,6 +2,10 @@ name: Build signed UVMS DUKAAN KHATA AAB
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'android/app/build.gradle'
+      - '.github/workflows/android-aab.yml'
 
 permissions:
   contents: read
