@@ -744,12 +744,12 @@
       startGoogleLogin();
     });
     document.getElementById("dkOwnerLogout")?.addEventListener("click",async()=>{
-      const sb=client();
-      try{if(sb)await sb.auth.signOut({scope:"local"})}catch(e){console.warn("Owner sign-out failed",e)}
-      saveAccount(null);
-      window.closeModal?.();
-      window.openDukaanLogin?.();
-      window.toast?.("Logged out");
+      // Use the same verified logout path as the main account menu.
+      // Never reopen login while a previous Supabase session is still active.
+      const button=document.getElementById("dkOwnerLogout");
+      if(button){button.disabled=true;button.textContent="Signing out…";}
+      await logoutDukaanKhata();
+      if(button&&document.body.contains(button)){button.disabled=false;button.textContent="↪ Logout";}
     });
   }
 
@@ -1210,7 +1210,13 @@ async function openOwnerLogin(){
       if(sb){
         const {error}=await sb.auth.signOut({scope:"local"});
         if(error)throw error;
+        const {data:{session:remainingSession},error:verifyError}=await sb.auth.getSession();
+        if(verifyError)throw verifyError;
+        if(remainingSession?.user){
+          throw new Error("The previous Google session is still active. Please retry logout before switching accounts.");
+        }
       }
+      clearVisibleOwnerState();
       clearInterval(cloudPollTimer);
       if(sb&&cloudRealtimeChannel){
         try{await sb.removeChannel(cloudRealtimeChannel)}catch(e){}
