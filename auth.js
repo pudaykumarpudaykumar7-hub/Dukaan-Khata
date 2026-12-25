@@ -1174,33 +1174,30 @@ async function openOwnerLogin(){
   async function startGoogleLogin(){
     const sb=client();
     if(!sb){toast("Google sign-in is unavailable. Please refresh and try again.");return}
-    const {data:{session:previousSession},error:readError}=await sb.auth.getSession();
-    if(readError){toast("Could not check the current Google account: "+readError.message);return}
-    // A local Supabase session can otherwise remain active while Google returns
-    // from the account picker. Sign out locally first; never revoke other devices.
-    if(previousSession?.user){
-      const {error:signOutError}=await sb.auth.signOut({scope:"local"});
-      if(signOutError){
-        const {data:{session:remainingSession}}=await sb.auth.getSession();
-        if(remainingSession?.user?.id===previousSession.user.id){
-          toast("Could not safely switch accounts. Please retry.");
-          return;
-        }
+    try{
+      const {data:{session:previousSession},error:readError}=await sb.auth.getSession();
+      if(readError)throw readError;
+      if(previousSession?.user){
+        const {error:signOutError}=await sb.auth.signOut({scope:"local"});
+        if(signOutError)throw signOutError;
       }
-    }
-    const {data:{session:remainingSession}}=await sb.auth.getSession();
-    if(remainingSession?.user){
-      toast("The previous Google session is still active. Account switching was stopped to protect your data.");
-      return;
-    }
-    sessionStorage.setItem("dk_owner_login_pending","1");
-    sessionStorage.setItem("dk_login_role","owner");
-    const redirectTo=window.location.origin+window.location.pathname;
-    const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
-    if(error){
+      const {data:{session:remainingSession},error:verifyError}=await sb.auth.getSession();
+      if(verifyError)throw verifyError;
+      if(remainingSession?.user){
+        toast("The previous Google session is still active. Account switching was stopped to protect your data.");
+        return;
+      }
+      clearVisibleOwnerState();
+      saveAccount(null);
+      sessionStorage.setItem("dk_owner_login_pending","1");
+      sessionStorage.setItem("dk_login_role","owner");
+      const redirectTo=window.location.origin+window.location.pathname;
+      const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
+      if(error)throw error;
+    }catch(e){
       sessionStorage.removeItem("dk_owner_login_pending");
       sessionStorage.removeItem("dk_login_role");
-      toast("Google sign-in failed: "+error.message);
+      toast("Google sign-in failed: "+(e?.message||"Please try again."));
     }
   }
 
