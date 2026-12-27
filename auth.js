@@ -7,6 +7,7 @@
   window.dkSupabase=null;
   window.DukaanKhataUser=null;
   let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0, sessionHandlingUid="", sessionHandlingPromise=null;
+  const restoreFlightsByOwner=new Map();
   const SHARED_PREFERENCE_KEYS=["dukaan_khata_background_theme","dukaan_khata_pass_profile","dukaan_khata_pass_color","dukaan_khata_outstanding_color","dukaan_khata_logo_text","dukaan_khata_logo_image","dukaan_khata_global_background_v1","dukaan_khata_language"];
 
   function isMobileDevice(){return /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent||"");}
@@ -353,16 +354,19 @@
         expectedVersion=latest.updated_at;
         continue;
       }
+      // Atomic first-row creation: if another tab/device already created this
+      // owner's row, ignore the conflict instead of returning repeated 409s.
+      // ignoreDuplicates is essential: an existing owner's ledger is NEVER replaced.
       const inserted=await sb.from("dukaan_khata_state")
-        .insert({user_id:uid,state:candidate,updated_at:new Date().toISOString()});
-      if(!inserted.error){
-        const row=await readCloud(sb,uid);
-        if(row&&row.updated_at)localStorage.setItem("dukaan_khata_cloud_updated_at",row.updated_at);
-        return row;
-      }
-      // Another device may have created this owner's first row concurrently.
-      if(inserted.error.code!=="23505")throw inserted.error;
-      expectedVersion="";
+        .upsert(
+          {user_id:uid,state:candidate,updated_at:new Date().toISOString()},
+          {onConflict:"user_id",ignoreDuplicates:true}
+        );
+      if(inserted.error)throw inserted.error;
+      const row=await readCloud(sb,uid);
+      if(!row)throw new Error("Your owner cloud row exists or was created, but it could not be read back. No existing owner data was overwritten. Please retry.");
+      if(row.updated_at)localStorage.setItem("dukaan_khata_cloud_updated_at",row.updated_at);
+      return row;
     }
     throw new Error("Cloud state changed repeatedly while saving. Local data is preserved; retry sync.");
   }
@@ -571,7 +575,18 @@
     // A 60-second fallback avoids hammering PostgREST on every open device.
     cloudPollTimer=setInterval(pollCloud,60000);
   }
-  async function restoreCloudState(user,isCurrent=()=>true){
+  function restoreCloudState(user,isCurrent=()=>true){
+    const uid=user?.id;
+    if(!uid)return Promise.resolve();
+    const active=restoreFlightsByOwner.get(uid);
+    if(active)return active;
+    const task=restoreCloudStateOnce(user,isCurrent);
+    restoreFlightsByOwner.set(uid,task);
+    return task.finally(()=>{
+      if(restoreFlightsByOwner.get(uid)===task)restoreFlightsByOwner.delete(uid);
+    });
+  }
+  async function restoreCloudStateOnce(user,isCurrent=()=>true){
     // Hard stop: preserve device-local records; never import a cloud snapshot.
     if(window.DukaanKhataMode!=="cloud")return;
     const uid=user?.id;
