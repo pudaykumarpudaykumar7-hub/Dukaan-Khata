@@ -262,9 +262,28 @@
     try{localStorage.setItem(accountBackupKey(uid),JSON.stringify(snapshot))}catch(e){console.warn("Could not save owner recovery copy on this device",e)}
   }
   async function readCloud(sb,uid){
-    const {data,error}=await sb.from("dukaan_khata_state").select("state,updated_at").eq("user_id",uid).maybeSingle();
-    if(error)throw error;
-    return data||null;
+    // A slow or stalled mobile connection must never leave the owner login
+    // spinner running forever. Abort the PostgREST request where supported;
+    // Promise.race still releases the UI on older browsers.
+    const controller=typeof AbortController==="function"?new AbortController():null;
+    const query=sb.from("dukaan_khata_state").select("state,updated_at").eq("user_id",uid);
+    const request=(controller&&typeof query.abortSignal==="function"?query.abortSignal(controller.signal):query).maybeSingle();
+    let timer=null;
+    try{
+      const result=await Promise.race([
+        request,
+        new Promise((_,reject)=>{
+          timer=setTimeout(()=>{
+            try{controller?.abort()}catch(e){}
+            reject(new Error("Cloud restore timed out after 20 seconds. Check your internet connection, then tap Open Full Dashboard again. Your saved records have not been deleted."));
+          },20000);
+        })
+      ]);
+      if(result.error)throw result.error;
+      return result.data||null;
+    }finally{
+      if(timer)clearTimeout(timer);
+    }
   }
   async function writeCloud(sb,uid,data,baseUpdatedAt){
     // Optimistic concurrency: never blindly upsert a stale whole-account snapshot.
