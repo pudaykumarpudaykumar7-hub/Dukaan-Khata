@@ -14,7 +14,31 @@
   function client(){
     if(window.dkSupabase)return window.dkSupabase;
     if(!window.supabase?.createClient)return null;
-    window.dkSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:(url,options={})=>fetch(url,{...options,cache:"no-store"})}});
+    window.dkSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:(url,options={})=>{
+      const requestUrl=typeof url==="string"?url:(url?.url||String(url));
+      let isOwnerStateRequest=false;
+      try{
+        const parsed=new URL(requestUrl,window.location.href);
+        isOwnerStateRequest=parsed.origin===SUPABASE_URL&&parsed.pathname==="/rest/v1/dukaan_khata_state";
+      }catch(e){}
+      if(!isOwnerStateRequest||typeof AbortController!=="function")return fetch(url,{...options,cache:"no-store"});
+      const controller=new AbortController();
+      const upstreamSignal=options.signal;
+      const abortFromUpstream=()=>controller.abort();
+      if(upstreamSignal?.aborted)controller.abort();
+      else upstreamSignal?.addEventListener("abort",abortFromUpstream,{once:true});
+      const timeout=setTimeout(()=>controller.abort(),20000);
+      return fetch(url,{...options,signal:controller.signal,cache:"no-store"})
+        .catch(error=>{
+          if(controller.signal.aborted&&!upstreamSignal?.aborted)
+            throw new Error("Cloud database request timed out after 20 seconds. Check your internet connection and retry. Your saved records were not deleted.");
+          throw error;
+        })
+        .finally(()=>{
+          clearTimeout(timeout);
+          upstreamSignal?.removeEventListener("abort",abortFromUpstream);
+        });
+    }}});
     window.dispatchEvent(new CustomEvent("dk:supabase-ready"));
     return window.dkSupabase;
   }
