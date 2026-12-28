@@ -500,7 +500,11 @@
     }catch(e){
       console.error("Dukaan Khata database sync failed:",e);
       localStorage.setItem("dukaan_khata_local_dirty","1");
-      if(window.toast)window.toast("Cloud sync failed. Your changes remain saved on this device and will retry when sync is available.");
+      if(window.toast)window.toast("Cloud sync failed. Your changes remain saved on this device and will retry automatically.");
+      if(navigator.onLine){
+        clearTimeout(syncTimer);
+        syncTimer=setTimeout(syncToCloud,30000);
+      }
     }finally{
       syncing=false;
       if(syncRequested){
@@ -515,9 +519,24 @@
     if(window.DukaanKhataMode!=="cloud")return;
     localMutationVersion++;
     localStorage.setItem("dukaan_khata_local_dirty","1");
+    // Keep a per-Google-owner recovery copy even before the first cloud restore
+    // succeeds. This protects first-time mobile sessions from losing local edits
+    // when a temporary cloud/network error occurs during initial setup.
+    const ownerId=window.DukaanKhataUser?.id;
+    if(ownerId){
+      const snapshot=localState()||window.state;
+      if(snapshot&&typeof snapshot==="object")saveAccountBackup(ownerId,snapshot);
+    }
     clearTimeout(syncTimer);
     syncTimer=setTimeout(syncToCloud,500);
   };
+  window.addEventListener("online",()=>{
+    const ownerId=window.DukaanKhataUser?.id;
+    if(ownerReady(ownerId)&&localStorage.getItem("dukaan_khata_local_dirty")==="1"){
+      clearTimeout(syncTimer);
+      syncTimer=setTimeout(syncToCloud,300);
+    }
+  });
   async function pollCloud(){
     // Hard stop: local-only mode must never read or restore remote shop data.
     if(window.DukaanKhataMode!=="cloud")return;
@@ -712,9 +731,16 @@
     }catch(e){
       if(isCurrent()){
         console.error("Dukaan Khata initial database sync failed:",e);
+        const latestLocal=localState();
+        const changedDuringRestore=localMutationVersion!==restoreMutationVersion||localStorage.getItem("dukaan_khata_local_dirty")==="1";
         const sameOwnerCache=previousUid===uid&&localStorage.getItem("dukaan_khata_cloud_user_id")===uid&&localStorage.getItem("dukaan_khata_local_cloud_ready")==="1"&&currentLocal;
         const recoveredCache=accountBackup&&readCloudBase(uid);
-        const fallback=sameOwnerCache?currentLocal:(recoveredCache?accountBackup:null);
+        // A local edit made after this Google owner was authenticated belongs to
+        // this owner even if their first cloud read failed. Preserve and show it
+        // instead of reopening an empty dashboard. Never adopt an untagged
+        // pre-existing snapshot from a different or unknown account.
+        const pendingOwnerDraft=changedDuringRestore?latestLocal:null;
+        const fallback=sameOwnerCache?currentLocal:(pendingOwnerDraft|| (recoveredCache?accountBackup:null));
         if(fallback){
           // Show only a recovery copy that was previously associated with this
           // exact owner. Sync performs a fresh merge before any cloud upload.
@@ -726,7 +752,8 @@
           window.DukaanKhataOwnerReady=true;
           saveAccountBackup(uid,fallback);
           try{window.render?.()}catch(renderError){console.warn("Offline owner cache render failed",renderError)}
-          if(window.toast)window.toast("Showing your last saved copy. Cloud sync will retry when connection returns.");
+          if(window.toast)window.toast("Showing this account’s saved copy on this device. Cloud sync will retry automatically.");
+          if(localStorage.getItem("dukaan_khata_local_dirty")==="1")window.dkQueueSync?.();
         }else if(window.toast){
           window.toast("Could not restore this account from the cloud. No other account’s data was opened.");
         }
