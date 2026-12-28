@@ -37,9 +37,23 @@ function saveSharedPreference(key,value){
 }
 function saveState(){
   if(window.DukaanKhataMode==="cloud"){
-    const ownerId=window.DukaanKhataUser?.id;
+    let ownerId=window.DukaanKhataUser?.id;
+    // On slower Android WebViews, the cached, previously verified owner profile
+    // can be available before Supabase finishes restoring the live session.
+    // Permit a device-local save only when that cached identity matches the
+    // owner ID already attached to this device's cloud snapshot. Cloud upload
+    // still requires the live session and ownerReady() in auth.js.
     if(!ownerId){
-      console.warn("Owner data save blocked: sign in with Google first.");
+      try{
+        const cachedAccount=JSON.parse(localStorage.getItem("dukaan_khata_account")||"null");
+        const cachedOwnerId=String(cachedAccount?.id||"");
+        const cachedCloudOwnerId=String(localStorage.getItem("dukaan_khata_cloud_user_id")||"");
+        if(cachedOwnerId&&cachedOwnerId===cachedCloudOwnerId)ownerId=cachedOwnerId;
+      }catch(e){console.warn("Could not verify cached owner identity for local save.",e)}
+    }
+    if(!ownerId){
+      console.warn("Owner data save blocked: verified Google owner session is not available yet.");
+      toast("Your Google account is still loading. Please wait a moment and try saving again.");
       return false;
     }
     // Save locally as soon as the Google owner is known, even while the
