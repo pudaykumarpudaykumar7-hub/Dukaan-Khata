@@ -614,7 +614,7 @@
     // Track edits made while the initial cloud restore is waiting on the network.
     // A save during this window must never be overwritten or marked as synced.
     const restoreMutationVersion=localMutationVersion;
-    let previousUid="",currentLocal=null,accountBackup=null;
+    let previousUid="",currentLocal=null,accountBackup=null,localOwnerVerified=false;
     window.DukaanKhataOwnerReady=false;
     // Revalidate the durable cloud row after every launch. Preserve a known-good
     // per-owner cache so a temporary network failure does not blank the dashboard.
@@ -639,9 +639,12 @@
         for(const key of SHARED_PREFERENCE_KEYS)localStorage.removeItem(key);
         window.state=emptyOwnerState();
       }
-      // Only the same owner's local snapshot may be reconciled with their cloud data.
-      const local=previousUid===uid?currentLocal:null;
+      // Reuse only a snapshot already associated with this exact Google owner.
+      // A per-owner backup plus the dirty marker also recovers edits from a prior
+      // launch whose first cloud restore failed before the owner ID was committed.
       accountBackup=readAccountBackup(uid);
+      localOwnerVerified=previousUid===uid||(!!accountBackup&&localStorage.getItem("dukaan_khata_local_dirty")==="1");
+      const local=previousUid===uid?currentLocal:(localOwnerVerified?accountBackup:null);
       const legacy=user?.user_metadata?.dukaan_khata;
       let row=await readCloud(sb,uid);
       if(!isCurrent())return;
@@ -696,12 +699,13 @@
         const cloudBaseline=row?.state?mergeStates(row.state,row.state):cleanCloudState;
         let restoredState=cloudBaseline;
         if(!isCurrent())return;
-        const changedDuringRestore=localMutationVersion!==restoreMutationVersion ||
-          localStorage.getItem("dukaan_khata_local_dirty")==="1";
+        const editedDuringRestore=localMutationVersion!==restoreMutationVersion;
+        const changedDuringRestore=editedDuringRestore||(localOwnerVerified&&localStorage.getItem("dukaan_khata_local_dirty")==="1");
         if(changedDuringRestore){
-          // Re-read the latest browser state, merge it with the verified cloud
-          // snapshot, and leave it dirty so syncToCloud uploads the in-flight edit.
-          const latestLocal=localState()||window.state||{};
+          // A fresh edit belongs to the currently authenticated owner. If the
+          // dirty draft came from an earlier launch, use only that owner's backup,
+          // never an untagged localStorage snapshot left by another account.
+          const latestLocal=editedDuringRestore?(localState()||window.state||{}):(local||accountBackup||{});
           restoredState=mergeStates(latestLocal,restoredState);
         }
         applySharedPreferences(restoredState);
@@ -732,14 +736,15 @@
       if(isCurrent()){
         console.error("Dukaan Khata initial database sync failed:",e);
         const latestLocal=localState();
-        const changedDuringRestore=localMutationVersion!==restoreMutationVersion||localStorage.getItem("dukaan_khata_local_dirty")==="1";
+        const editedDuringRestore=localMutationVersion!==restoreMutationVersion;
+        const changedDuringRestore=editedDuringRestore||(localOwnerVerified&&localStorage.getItem("dukaan_khata_local_dirty")==="1");
         const sameOwnerCache=previousUid===uid&&localStorage.getItem("dukaan_khata_cloud_user_id")===uid&&localStorage.getItem("dukaan_khata_local_cloud_ready")==="1"&&currentLocal;
         const recoveredCache=accountBackup&&readCloudBase(uid);
         // A local edit made after this Google owner was authenticated belongs to
         // this owner even if their first cloud read failed. Preserve and show it
         // instead of reopening an empty dashboard. Never adopt an untagged
         // pre-existing snapshot from a different or unknown account.
-        const pendingOwnerDraft=changedDuringRestore?latestLocal:null;
+        const pendingOwnerDraft=changedDuringRestore?(editedDuringRestore?latestLocal:(local||accountBackup)):null;
         const fallback=sameOwnerCache?currentLocal:(pendingOwnerDraft|| (recoveredCache?accountBackup:null));
         if(fallback){
           // Show only a recovery copy that was previously associated with this
