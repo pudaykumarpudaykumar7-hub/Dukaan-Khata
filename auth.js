@@ -623,7 +623,7 @@
     // Track edits made while the initial cloud restore is waiting on the network.
     // A save during this window must never be overwritten or marked as synced.
     const restoreMutationVersion=localMutationVersion;
-    let previousUid="",currentLocal=null,accountBackup=null,localOwnerVerified=false;
+    let previousUid="",currentLocal=null,accountBackup=null,localOwnerVerified=false,local=null;
     window.DukaanKhataOwnerReady=false;
     // Revalidate the durable cloud row after every launch. Preserve a known-good
     // per-owner cache so a temporary network failure does not blank the dashboard.
@@ -657,7 +657,7 @@
       localOwnerVerified=previousUid===uid||(hasPendingDraft&&(
         !!accountBackup||previousCachedOwnerId===uid
       ));
-      const local=previousUid===uid?currentLocal:(localOwnerVerified?(accountBackup||currentLocal):null);
+      local=previousUid===uid?currentLocal:(localOwnerVerified?(accountBackup||currentLocal):null);
       const legacy=user?.user_metadata?.dukaan_khata;
       let row=await readCloud(sb,uid);
       if(!isCurrent())return;
