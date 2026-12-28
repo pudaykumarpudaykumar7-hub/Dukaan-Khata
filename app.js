@@ -46,7 +46,7 @@ function dkIsSaveActionButton(button){
   if(!button)return false;
   const label=String(button.textContent||"").toLowerCase();
   const identity=[button.id,button.getAttribute("onclick"),button.className].join(" ").toLowerCase();
-  return /\\bsave\\b|record (payment|return)|save to khata|save bill|save profile/.test(label)||
+  return /\bsave\b|record (payment|return)|save to khata|save bill|save profile/.test(label)||
     /save|savecustomer|saveprofile|savepayment|savebill|saveexpense|savereturn|savefamily/.test(identity);
 }
 // The dashboard intentionally opens while cloud restore continues in the background.
