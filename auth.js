@@ -6,7 +6,7 @@
   window.DukaanKhataSyncVersion="2026-10-30-cloud-restore";
   window.dkSupabase=null;
   window.DukaanKhataUser=null;
-  let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0, sessionHandlingUid="", sessionHandlingPromise=null;
+  let syncTimer=null, syncing=false, syncRequested=false, cloudPollTimer=null, pollInFlight=false, cloudRealtimeChannel=null, cloudRealtimeUid="", localMutationVersion=0, sessionHandlingUid="", sessionHandlingPromise=null, sessionPopupRequestedUid="";
   const restoreFlightsByOwner=new Map();
   const SHARED_PREFERENCE_KEYS=["dukaan_khata_background_theme","dukaan_khata_pass_profile","dukaan_khata_pass_color","dukaan_khata_outstanding_color","dukaan_khata_logo_text","dukaan_khata_logo_image","dukaan_khata_global_background_v1","dukaan_khata_language"];
 
@@ -790,6 +790,7 @@
   };
 
   function showOwnerAccountPopup(user){
+    if(document.getElementById("dkOpenDashboard"))return;
     const meta=user?.user_metadata||{};
     const name=meta.full_name||meta.name||meta.preferred_username||"Owner";
     const email=user?.email||"Google account";
@@ -811,13 +812,22 @@
     });
   }
 
-  async function handleSession(session){
+  async function handleSession(session,showAccountPopup=false){
     const requestedUser=session?.user;
     if(!requestedUser?.id)return;
-    if(ownerReady(requestedUser.id)&&window.DukaanKhataUser?.id===requestedUser.id&&sessionStorage.getItem("dk_owner_login_pending")!=="1")return;
-    // Ignore duplicate callbacks for the same owner, but allow a different owner
-    // to supersede an in-flight restore immediately.
-    if(sessionHandlingUid===requestedUser.id && sessionHandlingPromise)return sessionHandlingPromise;
+    if(ownerReady(requestedUser.id)&&window.DukaanKhataUser?.id===requestedUser.id&&sessionStorage.getItem("dk_owner_login_pending")!=="1"){
+      if(showAccountPopup)showOwnerAccountPopup(requestedUser);
+      return;
+    }
+    // If initialization is already restoring this owner, show the verified
+    // account popup without waiting for cloud I/O.
+    if(sessionHandlingUid===requestedUser.id && sessionHandlingPromise){
+      if(showAccountPopup){
+        if(window.DukaanKhataUser?.id===requestedUser.id)showOwnerAccountPopup(requestedUser);
+        else sessionPopupRequestedUid=requestedUser.id;
+      }
+      return sessionHandlingPromise;
+    }
     sessionHandlingUid=requestedUser.id;
     const run=async()=>{
       const sb=client();
@@ -833,16 +843,15 @@
         setTimeout(()=>openCustomerLogin(),250);
         return;
       }
-      if(sessionStorage.getItem("dk_owner_login_pending")==="1"){
-        modal('<div class="dk-login-shell dk-login-progress" role="status" aria-live="polite"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Restoring your dashboard…</h2></div></div><p class="dk-login-sub">Google sign-in succeeded. Loading this owner account’s saved customers, bills and payments.</p><div class="dk-login-progress-track"><span></span></div></div>');
-      }
-      // Restore this exact owner's ledger before exposing the owner controls.
-      await restoreCloudState(user,isCurrent);
-      if(!isCurrent())return;
-      if(sessionStorage.getItem("dk_owner_login_pending")==="1"){
+      // Show the verified owner popup first. The dashboard button performs or
+      // awaits this owner's cloud restore before exposing customer records.
+      if(showAccountPopup||sessionStorage.getItem("dk_owner_login_pending")==="1"||sessionPopupRequestedUid===user.id){
         sessionStorage.removeItem("dk_owner_login_pending");
+        sessionPopupRequestedUid="";
         showOwnerAccountPopup(user);
       }
+      await restoreCloudState(user,isCurrent);
+      if(!isCurrent())return;
       if(!ownerReady(user.id))return;
       if(window.dkPublishCustomerPortalSnapshot && window.state){
         window.dkPublishCustomerPortalSnapshot(window.state);
@@ -978,14 +987,12 @@
 async function openOwnerLogin(){
     const sb=client();
     if(!sb){modal('<div class="dk-login-shell"><h2>Google sign-in is unavailable</h2><p class="dk-login-sub">The secure account service has not loaded. Check your connection and try again.</p><button class="dk-login-action dk-login-primary" onclick="openOwnerLogin()">Retry →</button><button class="dk-login-close" onclick="openDukaanLogin()">← Back</button></div>');return}
-    modal('<div class="dk-login-shell dk-login-progress" role="status" aria-live="polite"><div class="dk-login-top"><div class="dk-login-icon">🏪</div><div><span class="dk-login-badge">OWNER ACCESS</span><h2>Checking your Google account…</h2></div></div><p class="dk-login-sub">Please wait. Your shop records will be restored before the dashboard opens.</p><div class="dk-login-progress-track"><span></span></div></div>');
+    // Preserve the direct owner-account popup flow; do not show a blocking check screen.
     const {data,error}=await sb.auth.getSession();
     if(error){modal('<div class="dk-login-shell"><h2>Could not check your account</h2><p class="dk-login-sub">'+esc(error.message)+'</p><button class="dk-login-action dk-login-primary" onclick="openOwnerLogin()">Try again →</button><button class="dk-login-close" onclick="openDukaanLogin()">← Back</button></div>');return}
     if(data?.session?.user){
       try{
-        await handleSession(data.session);
-        showOwnerAccountPopup(window.DukaanKhataUser||data.session.user);
-        if(!ownerReady(data.session.user.id))toast("Cloud data is not ready yet. Open Full Dashboard to retry; no other account’s data was shown.");
+        await handleSession(data.session,true);
       }catch(error){
         console.error("Owner login restore failed:",error);
         modal('<div class="dk-login-shell"><h2>Owner sign-in needs another try</h2><p class="dk-login-sub">'+esc(error?.message||"Could not restore your owner account.")+'</p><button class="dk-login-action dk-login-primary" onclick="openOwnerLogin()">Try again →</button><button class="dk-login-close" onclick="openDukaanLogin()">← Back</button></div>');
