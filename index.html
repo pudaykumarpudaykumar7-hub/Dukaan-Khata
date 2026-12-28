@@ -432,12 +432,12 @@ html body #uvmsLaunchSplash .uvms-launch-frame{z-index:3!important;}
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script src="app.js?v=modal-state-reset-20261224e" defer></script>
 <script src="notifications.js?v=stable-screen-transitions-20261224b" defer></script>
-<script src="auth.js?v=owner-dashboard-open-transition-20261227b" defer></script>
+<script src="auth.js?v=owner-dashboard-open-immediate-20261228a" defer></script>
 
 <script src="i18n.js?v=stable-screen-transitions-20261224b" defer></script>
 <script src="more-routing.js?v=stable-screen-transitions-20261224b" defer></script>
 </div>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=modal-state-reset-v141-20261224f",{updateViaCache:"none"});await reg.update();}catch(e){}});}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=owner-dashboard-open-immediate-v145-20261228a",{updateViaCache:"none"});await reg.update();}catch(e){}});}</script>
 <script>
 (()=>{let deferredPrompt=null;const btn=()=>document.getElementById("pwaInstallBtn");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;const b=btn();if(b)b.hidden=false;});
