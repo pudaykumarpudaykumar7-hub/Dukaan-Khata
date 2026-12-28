@@ -6,17 +6,11 @@
         android:label="UVMS DUKAAN KHATA"
         android:icon="@drawable/uvms_launcher"
         android:allowBackup="false"
-        android:supportsRtl="true"
-        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+        android:supportsRtl="true">
 
-        <activity
-            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
-            android:exported="false">
-            <meta-data
-                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
-                android:value="https://pudaykumarpudaykumar7-hub.github.io/Dukaan-Khata/" />
-        </activity>
-
+        <!-- The app's TWA launcher remains the only required activity.
+             Manage-space support is intentionally omitted to avoid resolving
+             a missing optional helper activity on Android settings launches. -->
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:exported="true"
