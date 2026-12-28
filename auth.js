@@ -61,6 +61,15 @@
     btn.setAttribute("aria-label",account?.name?("Owner Google profile: "+account.name):"Owner Google profile");
   }
   function saveAccount(user){
+    // Capture which Google account owned the existing local workspace before
+    // replacing the cached account profile with the newly restored session.
+    // This lets us recover older unsynced drafts safely after an app restart,
+    // without ever assigning one account's local records to a different owner.
+    try{
+      const previous=JSON.parse(localStorage.getItem("dukaan_khata_account")||"null");
+      if(previous?.id)localStorage.setItem("dukaan_khata_previous_owner_id",String(previous.id));
+      else localStorage.removeItem("dukaan_khata_previous_owner_id");
+    }catch(e){console.warn("Could not read previous local owner identity",e)}
     window.DukaanKhataUser=accountFromUser(user);
     localStorage.setItem("dukaan_khata_account",JSON.stringify(window.DukaanKhataUser||null));
     paintOwnerStartProfile(window.DukaanKhataUser);
@@ -643,8 +652,12 @@
       // A per-owner backup plus the dirty marker also recovers edits from a prior
       // launch whose first cloud restore failed before the owner ID was committed.
       accountBackup=readAccountBackup(uid);
-      localOwnerVerified=previousUid===uid||(!!accountBackup&&localStorage.getItem("dukaan_khata_local_dirty")==="1");
-      const local=previousUid===uid?currentLocal:(localOwnerVerified?accountBackup:null);
+      const hasPendingDraft=localStorage.getItem("dukaan_khata_local_dirty")==="1";
+      const previousCachedOwnerId=localStorage.getItem("dukaan_khata_previous_owner_id")||"";
+      localOwnerVerified=previousUid===uid||(hasPendingDraft&&(
+        !!accountBackup||previousCachedOwnerId===uid
+      ));
+      const local=previousUid===uid?currentLocal:(localOwnerVerified?(accountBackup||currentLocal):null);
       const legacy=user?.user_metadata?.dukaan_khata;
       let row=await readCloud(sb,uid);
       if(!isCurrent())return;
