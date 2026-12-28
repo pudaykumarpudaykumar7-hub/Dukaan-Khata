@@ -1,4 +1,5 @@
 name: Build signed UVMS DUKAAN KHATA AAB
+# Release 1.2.12: include the restored TWA helper activity.
 
 on:
   workflow_dispatch:
