@@ -6,9 +6,11 @@
         android:label="UVMS DUKAAN KHATA"
         android:icon="@drawable/uvms_launcher"
         android:allowBackup="false"
-        android:supportsRtl="true"
-        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+        android:supportsRtl="true">
 
+        <!-- Required by Android Browser Helper: LauncherActivity enables this
+             component while preparing the TWA launch. Keep it declared even
+             when the optional Android storage-management entry is not exposed. -->
         <activity
             android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
             android:exported="false">

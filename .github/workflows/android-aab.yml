@@ -1,10 +1,12 @@
 name: Build signed UVMS DUKAAN KHATA AAB
+# Release 1.2.12: include the restored TWA helper activity.
 
 on:
   workflow_dispatch:
   push:
     paths:
       - 'android/app/build.gradle'
+      - 'android/app/src/main/AndroidManifest.xml'
       - '.github/workflows/android-aab.yml'
 
 permissions:
