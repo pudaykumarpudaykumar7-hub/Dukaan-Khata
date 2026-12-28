@@ -830,10 +830,10 @@
     }
     sessionHandlingUid=requestedUser.id;
     const run=async()=>{
-      const sb=client();
-      const {data:{session:verifiedSession},error:sessionError}=await sb.auth.getSession();
-      if(sessionError||verifiedSession?.user?.id!==requestedUser.id)return;
-      const user=verifiedSession.user;
+      // Supabase supplies this authenticated session from INITIAL_SESSION,
+      // SIGNED_IN, or the explicit getSession call in Owner Login. Re-reading
+      // getSession here creates a second storage-lock wait on mobile browsers.
+      const user=requestedUser;
       const isCurrent=()=>sessionHandlingUid===user.id && window.DukaanKhataUser?.id===user.id;
       saveAccount(user);
       if(!isCurrent())return;
@@ -937,12 +937,9 @@
         }
       });
     }
-    // getSession() waits for the client’s automatic persisted-session restore.
-    // The listener above is already installed, so no auth event can be missed.
-    const {data:{session},error}=await sb.auth.getSession();
-    if(error){console.warn("Could not read the current owner session:",error);return;}
-    if(session)await handleSession(session);
-    else{saveAccount(null);clearVisibleOwnerState();}
+    // Supabase emits INITIAL_SESSION after restoring its persisted session.
+    // Use that single event instead of issuing a second concurrent getSession()
+    // during startup; this avoids competing auth-storage locks on mobile Chrome.
   }
 
   function openDukaanLogin(){
