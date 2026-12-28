@@ -42,11 +42,11 @@ function saveState(){
       console.warn("Owner data save blocked: sign in with Google first.");
       return false;
     }
-    if(window.DukaanKhataOwnerReady!==true || localStorage.getItem("dukaan_khata_cloud_user_id")!==ownerId ||
-       localStorage.getItem("dukaan_khata_local_cloud_ready")!=="1"){
-      console.warn("Owner data save blocked until this Google account's cloud data has finished restoring.");
-      return false;
-    }
+    // Save locally as soon as the Google owner is known, even while the
+    // first cloud restore is still running. dkQueueSync marks this snapshot dirty;
+    // restoreCloudStateOnce detects that dirty flag and merges these edits into
+    // the verified cloud snapshot instead of overwriting the user's new records.
+    // Cloud upload remains gated by ownerReady() in auth.js until restore completes.
   }
   let previous=null;
   try{previous=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
