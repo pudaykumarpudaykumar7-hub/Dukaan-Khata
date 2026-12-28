@@ -35,16 +35,53 @@ function saveSharedPreference(key,value){
     return saveState();
   }catch(e){console.warn("Could not save shared preference",key,e);return false}
 }
+function dkOwnerCloudRestorePending(){
+  if(window.DukaanKhataMode!=="cloud")return false;
+  const ownerId=window.DukaanKhataUser?.id;
+  return !!ownerId&&(window.DukaanKhataOwnerReady!==true||
+    localStorage.getItem("dukaan_khata_cloud_user_id")!==ownerId||
+    localStorage.getItem("dukaan_khata_local_cloud_ready")!=="1");
+}
+function dkIsSaveActionButton(button){
+  if(!button)return false;
+  const label=String(button.textContent||"").toLowerCase();
+  const identity=[button.id,button.getAttribute("onclick"),button.className].join(" ").toLowerCase();
+  return /\\bsave\\b|record (payment|return)|save to khata|save bill|save profile/.test(label)||
+    /save|savecustomer|saveprofile|savepayment|savebill|saveexpense|savereturn|savefamily/.test(identity);
+}
+// The dashboard intentionally opens while cloud restore continues in the background.
+// Do not let a tap mutate data during that short restore window: explain the wait,
+// then allow the same action as soon as the verified owner snapshot is ready.
+document.addEventListener("click",event=>{
+  const button=event.target?.closest?.("button");
+  if(!button||!dkIsSaveActionButton(button)||!dkOwnerCloudRestorePending())return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  toast("Your shop data is still loading from the cloud. Please wait a moment, then tap Save again. Nothing has been saved yet.");
+},true);
+document.addEventListener("submit",event=>{
+  const form=event.target;
+  if(!form||!form.querySelector("button[type='submit']")||!dkOwnerCloudRestorePending())return;
+  const submitter=event.submitter||form.querySelector("button[type='submit']");
+  if(!dkIsSaveActionButton(submitter))return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  toast("Your shop data is still loading from the cloud. Please wait a moment, then tap Save again. Nothing has been saved yet.");
+},true);
 function saveState(){
   if(window.DukaanKhataMode==="cloud"){
     const ownerId=window.DukaanKhataUser?.id;
     if(!ownerId){
       console.warn("Owner data save blocked: sign in with Google first.");
+      toast("Please sign in with your owner Google account before saving.");
       return false;
     }
     if(window.DukaanKhataOwnerReady!==true || localStorage.getItem("dukaan_khata_cloud_user_id")!==ownerId ||
        localStorage.getItem("dukaan_khata_local_cloud_ready")!=="1"){
       console.warn("Owner data save blocked until this Google account's cloud data has finished restoring.");
+      toast("Your shop data is still loading from the cloud. Please wait a moment, then tap Save again. Nothing has been saved yet.");
       return false;
     }
   }
