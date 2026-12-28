@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'android/app/build.gradle'
+      - 'android/app/src/main/AndroidManifest.xml'
       - '.github/workflows/android-aab.yml'
 
 permissions:
