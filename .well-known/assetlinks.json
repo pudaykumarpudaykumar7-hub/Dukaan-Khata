@@ -1,11 +1,17 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.uvms.dukaankhata.app",
       "sha256_cert_fingerprints": [
-        "D1:BD:3A:AA:DE:27:A4:95:46:54:15:5D:70:86:21:01:06:DA:CF:D5:76:96:7D:3E:E8:B6:3A:0F:B8:D9:EE:67"
+        "D1:BD:3A:AA:DE:27:A4:95:46:54:15:5D:70:86:21:01:06:DA:CF:D5:76:96:7D:3E:E8:B6:3A:0F:B8:D9:EE:67",
+        "37:CA:48:34:23:71:73:82:38:9E:22:0A:0B:CF:D0:5E:C4:29:F9:16:E3:B6:95:D8:D1:2E:9D:05:57:05:7E:F3",
+        "D8:0A:C5:DA:82:30:51:6F:DD:98:1F:FE:50:9C:42:E4:59:B7:51:93:4B:C2:BB:DE:42:F9:62:0D:EB:06:36:FB",
+        "2B:7C:B3:41:4A:FD:09:1E:5E:52:A5:D6:49:D6:11:DE:2A:85:8A:E4:D1:68:25:3D:27:7A:EE:5E:A6:B8:83:90"
       ]
     }
   }
